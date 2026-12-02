@@ -39,10 +39,11 @@ export const levantarBloqueoPasajero = (id: number) =>
 export const getPasajerosConIncumplimientos = () =>
   apiClient.get<Pasajero[]>('/pasajeros/con_incumplimientos/').then(r => r.data);
 
-// Corrige los datos de contacto de un pasajero (Central y Administrador). El RUT no cambia.
+// Corrige los datos de un pasajero. Telefono y domicilio: Central y Administrador. Nombre y apellido:
+// solo Administrador (el servidor lo rechaza para los demas). El RUT no cambia.
 export const editarPasajero = (
   id: number,
-  data: { nombre: string; apellido: string; telefono: string | null; direccion_frecuente: string | null },
+  data: { nombre?: string; apellido?: string; telefono: string | null; direccion_frecuente: string | null },
 ) => apiClient.patch<Pasajero>(`/pasajeros/${id}/`, data).then(r => r.data);
 
 // ── Administracion de clientes (solo Administrador) ──────────────────────────────

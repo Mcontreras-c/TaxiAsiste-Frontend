@@ -183,7 +183,7 @@ export default function Clientes() {
         })}
       </Box>
 
-      <EditarPasajeroDialog pasajero={editando} onClose={() => setEditando(null)}
+      <EditarPasajeroDialog pasajero={editando} onClose={() => setEditando(null)} permitirNombre
         onGuardado={() => { setEditando(null); recargar(); }} />
 
       <ConfirmarBajaDialog
