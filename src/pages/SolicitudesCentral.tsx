@@ -31,6 +31,7 @@ import { useNovedad } from '../hooks/useNovedad';
 import { alternarSeccion, guardarSeccionAbierta, leerSeccionAbierta, type SeccionId } from '../utils/panelSolicitudes';
 import type { Cotizacion } from '../api/mapas';
 import { getReservas, crearReserva, cancelarReserva, liberarReserva, type Reserva } from '../api/reservas';
+import { ATENCION, HORAS_RECOGIDA, aFechaLocal, diasAgenda, minutosPara, reservaInicial } from '../utils/horarios';
 import { useAuthStore } from '../store/authStore';
 
 import { formatoHora, formatoFechaHora } from '../utils/formatoFecha';
@@ -117,21 +118,6 @@ const EMPTY_FORM: FormData = {
   rut: '', nombre: '', apellido: '', telefono: '', origen: '', canal_entrada: 'TELEFONO',
   observaciones: '', pasajero_id: null,
 };
-
-// Reserva: fecha + hora en 24 h con selectores propios (un <input type="datetime-local">
-// mostraria am/pm segun el idioma del navegador).
-const HORAS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-const MINUTOS = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
-
-const aFechaLocal = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-// Propuesta inicial: dentro de 2 horas, redondeada a los 5 minutos.
-function reservaInicial() {
-  const d = new Date(Date.now() + 2 * 60 * 60 * 1000);
-  d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
-  return { fecha: aFechaLocal(d), hora: String(d.getHours()).padStart(2, '0'), min: String(d.getMinutes()).padStart(2, '0') };
-}
 
 interface AccionModal {
   solicitud: Solicitud;
@@ -498,6 +484,9 @@ export default function SolicitudesCentralPage() {
           telefono: form.telefono || null,
         });
         pasajeroId = nuevo.id_pasajero;
+        // Queda elegido: si el registro de la carrera se rechaza, al reintentar no se crea dos veces.
+        setPasajeroEncontrado(nuevo);
+        setForm(f => ({ ...f, pasajero_id: nuevo.id_pasajero }));
       } else if (pasajeroId && !pasajeroEncontrado?.telefono && form.telefono) {
         // El pasajero ya existia pero no tenia telefono registrado -- lo completamos.
         await actualizarTelefonoPasajero(pasajeroId, form.telefono);
@@ -1066,18 +1055,23 @@ export default function SolicitudesCentralPage() {
                         value={reservaFecha} onChange={e => setReservaFecha(e.target.value)}
                         slotProps={{
                           inputLabel: { shrink: true },
-                          htmlInput: { min: aFechaLocal(new Date()), max: aFechaLocal(new Date(Date.now() + 24 * 60 * 60 * 1000)) },
+                          htmlInput: { min: diasAgenda().hoy, max: diasAgenda().manana },
                         }}
                       />
-                      <TextField select size="small" label="Hora" sx={{ flex: 1 }} value={reservaHora} onChange={e => setReservaHora(e.target.value)}>
-                        {HORAS.map(h => <MenuItem key={h} value={h}>{h}</MenuItem>)}
+                      <TextField select size="small" label="Hora" sx={{ flex: 1 }} value={reservaHora}
+                        onChange={e => {
+                          setReservaHora(e.target.value);
+                          if (!minutosPara(e.target.value).includes(reservaMin)) setReservaMin('00');
+                        }}>
+                        {HORAS_RECOGIDA.map(h => <MenuItem key={h} value={h}>{h}</MenuItem>)}
                       </TextField>
                       <TextField select size="small" label="Min" sx={{ flex: 1 }} value={reservaMin} onChange={e => setReservaMin(e.target.value)}>
-                        {MINUTOS.map(m => <MenuItem key={m} value={m}>{m}</MenuItem>)}
+                        {minutosPara(reservaHora).map(m => <MenuItem key={m} value={m}>{m}</MenuItem>)}
                       </TextField>
                     </Box>
                     <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.5 }}>
-                      Con al menos 30 minutos de anticipación y hasta 24 horas adelante.
+                      Para hoy o mañana, recogidas de 06:00 a 18:00, con 30 minutos de anticipación.
+                      Se registra de {ATENCION.desde} a {ATENCION.hasta}.
                     </Typography>
                   </Box>
                 )}
