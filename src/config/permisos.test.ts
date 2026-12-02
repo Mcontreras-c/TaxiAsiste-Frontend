@@ -73,4 +73,9 @@ describe('HOME_POR_ROL', () => {
       expect(tieneAcceso(rol, home)).toBe(true);
     });
   });
+
+  it('el Administrador y la Central entran directo a Solicitudes', () => {
+    expect(HOME_POR_ROL.Administrador).toBe('/solicitudes');
+    expect(HOME_POR_ROL.Central).toBe('/solicitudes');
+  });
 });

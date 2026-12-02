@@ -71,7 +71,7 @@ export const NAV_ITEMS: NavItem[] = [
 
 // Primera ruta disponible según el rol (página de inicio tras login)
 export const HOME_POR_ROL: Record<Rol, string> = {
-  Administrador: '/dashboard',
+  Administrador: '/solicitudes',
   Central:       '/solicitudes',
   Tesorero:      '/socios',
   Secretario:    '/socios',
