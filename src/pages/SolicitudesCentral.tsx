@@ -7,7 +7,7 @@ import {
 import {
   PhoneCall, Plus, RefreshCw, X, ChevronRight, ChevronLeft,
   Clock, Car, XCircle, History, PhoneMissed, MapPin, Navigation,
-  User, MessageSquare, Cross, Users, Calculator, CalendarClock, ShieldAlert,
+  User, MessageSquare, Cross, Users, Calculator, CalendarClock, ShieldAlert, Pencil,
 } from 'lucide-react';
 import {
   getResumenCentral, getSolicitudes, createSolicitud,
@@ -25,6 +25,7 @@ import { InitialsAvatar } from '../components/InitialsAvatar';
 import ClimaWidget from '../components/ClimaWidget';
 import CotizadorTarifa, { type EstadoCotizacion } from '../components/CotizadorTarifa';
 import RegistroIncumplimientos from '../components/RegistroIncumplimientos';
+import EditarPasajeroDialog from '../components/EditarPasajeroDialog';
 import type { Cotizacion } from '../api/mapas';
 import { getReservas, crearReserva, cancelarReserva, liberarReserva, type Reserva } from '../api/reservas';
 import { useAuthStore } from '../store/authStore';
@@ -374,6 +375,7 @@ export default function SolicitudesCentralPage() {
   const [movilId, setMovilId]       = useState('');
   const [buscandoRut, setBuscandoRut] = useState(false);
   const [pasajeroEncontrado, setPasajeroEncontrado] = useState<Pasajero | null>(null);
+  const [editandoPasajero, setEditandoPasajero] = useState<Pasajero | null>(null);
 
   // Reservas (viajes programados): se cargan junto con el resto; si el backend
   // aun no las tiene, la pantalla sigue funcionando sin ellas.
@@ -890,6 +892,16 @@ export default function SolicitudesCentralPage() {
       )}
 
       <RegistroIncumplimientos open={verIncumplimientos} onClose={() => setVerIncumplimientos(false)} />
+      <EditarPasajeroDialog
+        pasajero={editandoPasajero}
+        onClose={() => setEditandoPasajero(null)}
+        onGuardado={p => {
+          // El formulario de la solicitud toma los datos corregidos al tiro.
+          setPasajeroEncontrado(p);
+          setForm(f => ({ ...f, nombre: p.nombre, apellido: p.apellido, telefono: p.telefono ?? '' }));
+          setEditandoPasajero(null);
+        }}
+      />
 
       {/* Modal quitar conductor de una reserva */}
       <Dialog open={!!liberando} onClose={() => setLiberando(null)} maxWidth="xs" fullWidth slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
@@ -950,9 +962,20 @@ export default function SolicitudesCentralPage() {
             </ToggleButtonGroup>
 
             <Box>
-              <Typography sx={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, color: 'text.secondary', mb: 1 }}>
-                Datos del pasajero
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1, minHeight: 24 }}>
+                <Typography sx={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, color: 'text.secondary' }}>
+                  Datos del pasajero
+                </Typography>
+                {pasajeroEncontrado && (
+                  <IconButton
+                    size="small" aria-label="Editar pasajero" title="Editar los datos del pasajero"
+                    onClick={() => setEditandoPasajero(pasajeroEncontrado)}
+                    sx={{ color: colors.accent500, bgcolor: 'rgba(255,222,0,.10)', '&:hover': { bgcolor: 'rgba(255,222,0,.20)' } }}
+                  >
+                    <Pencil size={14} />
+                  </IconButton>
+                )}
+              </Box>
               <Box sx={{ display: 'flex', gap: 1.25 }}>
                 <TextField
                   size="small" label="RUT del pasajero" placeholder="12345678-9" sx={{ flex: 1.1 }}

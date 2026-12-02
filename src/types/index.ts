@@ -118,6 +118,12 @@ export interface Pasajero {
   bloqueado_domicilio: number; // 1 = no puede pedir moviles a domicilio
 }
 
+// Fila de la pantalla de administracion de clientes: el pasajero y cuantos viajes ha pedido.
+export interface ClienteAdmin extends Pasajero {
+  solicitudes: number;
+  reservas: number;
+}
+
 // ── Solicitudes ───────────────────────────────────────────────────────────────
 export type EstadoSolicitud = 'PENDIENTE' | 'ASIGNADO' | 'EN_CURSO' | 'COMPLETADO' | 'CANCELADO';
 export type CanalEntrada = 'TELEFONO' | 'APP' | 'PRESENCIAL';

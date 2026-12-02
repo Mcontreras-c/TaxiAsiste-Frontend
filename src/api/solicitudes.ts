@@ -1,5 +1,5 @@
 import apiClient from './client';
-import type { Solicitud, EstadoSolicitud, Pasajero } from '../types';
+import type { Solicitud, EstadoSolicitud, Pasajero, ClienteAdmin } from '../types';
 
 export interface ResumenCentral {
   pendientes:  Solicitud[];
@@ -38,3 +38,26 @@ export const levantarBloqueoPasajero = (id: number) =>
 // Pasajeros que no se presentaron a alguna reserva (bloqueados primero).
 export const getPasajerosConIncumplimientos = () =>
   apiClient.get<Pasajero[]>('/pasajeros/con_incumplimientos/').then(r => r.data);
+
+// Corrige los datos de contacto de un pasajero (Central y Administrador). El RUT no cambia.
+export const editarPasajero = (
+  id: number,
+  data: { nombre: string; apellido: string; telefono: string | null; direccion_frecuente: string | null },
+) => apiClient.patch<Pasajero>(`/pasajeros/${id}/`, data).then(r => r.data);
+
+// ── Administracion de clientes (solo Administrador) ──────────────────────────────
+export type FiltroClientes = '' | 'activos' | 'bloqueados' | 'baja';
+
+export const getClientesAdmin = (q = '', estado: FiltroClientes = '') =>
+  apiClient.get<ClienteAdmin[]>('/pasajeros/administracion/', { params: { q: q || undefined, estado: estado || undefined } })
+    .then(r => r.data);
+
+export const bloquearPasajero = (id: number, motivo?: string) =>
+  apiClient.post<Pasajero>(`/pasajeros/${id}/bloquear/`, { motivo }).then(r => r.data);
+
+// Baja logica: el cliente deja de aparecer al buscar pero conserva su historial.
+export const darDeBajaPasajero = (id: number) =>
+  apiClient.post<Pasajero>(`/pasajeros/${id}/dar_de_baja/`).then(r => r.data);
+
+export const reactivarPasajero = (id: number) =>
+  apiClient.post<Pasajero>(`/pasajeros/${id}/reactivar/`).then(r => r.data);

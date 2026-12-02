@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Users, PhoneCall, BarChart2, DollarSign, Truck, ListOrdered, UserCog, CalendarClock,
+  LayoutDashboard, Users, PhoneCall, BarChart2, DollarSign, Truck, ListOrdered, UserCog, CalendarClock, Contact,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -47,6 +47,12 @@ export const NAV_ITEMS: NavItem[] = [
     to: '/usuarios',
     label: 'Personas',
     icon: UserCog,
+    roles: ['Administrador'],
+  },
+  {
+    to: '/clientes',
+    label: 'Clientes',
+    icon: Contact,
     roles: ['Administrador'],
   },
   {

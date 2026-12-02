@@ -17,6 +17,13 @@ describe('tieneAcceso', () => {
     expect(tieneAcceso('Secretario', '/tesoreria')).toBe(false);
   });
 
+  it('la pantalla de Clientes (pasajeros) es solo para el Administrador', () => {
+    expect(tieneAcceso('Administrador', '/clientes')).toBe(true);
+    (['Central', 'Tesorero', 'Secretario', 'Conductor'] as Rol[]).forEach(rol => {
+      expect(tieneAcceso(rol, '/clientes')).toBe(false);
+    });
+  });
+
   it('deniega el acceso a una ruta que no existe en NAV_ITEMS', () => {
     expect(tieneAcceso('Administrador', '/ruta-inexistente')).toBe(false);
   });
