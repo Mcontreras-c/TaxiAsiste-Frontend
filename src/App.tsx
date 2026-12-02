@@ -25,7 +25,6 @@ const Usuarios = lazy(() => import('./pages/Usuarios'));
 const Clientes = lazy(() => import('./pages/Clientes'));
 const Agenda = lazy(() => import('./pages/Agenda'));
 const Conductor = lazy(() => import('./pages/Conductor'));
-const FilaVirtualConductor = lazy(() => import('./pages/FilaVirtualConductor'));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuthStore();
@@ -85,7 +84,6 @@ function App() {
           <Route path="/clientes"    element={<RoleRoute ruta="/clientes">   <Clientes />    </RoleRoute>} />
           <Route path="/agenda"      element={<RoleRoute ruta="/agenda">     <Agenda />      </RoleRoute>} />
           <Route path="/conductor"   element={<RoleRoute ruta="/conductor">  <Conductor />   </RoleRoute>} />
-          <Route path="/fila-virtual" element={<RoleRoute ruta="/fila-virtual"><FilaVirtualConductor /></RoleRoute>} />
         </Route>
 
         <Route path="*" element={<Navigate to="/login" replace />} />

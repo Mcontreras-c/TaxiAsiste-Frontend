@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_POR_ROL, tieneAcceso, type Rol } from './permisos';
+import { HOME_POR_ROL, NAV_ITEMS, tieneAcceso, type Rol } from './permisos';
 
 describe('tieneAcceso', () => {
   it('permite el acceso cuando el rol esta en la lista de la ruta', () => {
@@ -36,6 +36,31 @@ describe('tieneAcceso', () => {
     expect(tieneAcceso(rol, '/reportes')).toBe(false);
     expect(tieneAcceso(rol, '/tesoreria')).toBe(false);
     expect(tieneAcceso(rol, '/socios')).toBe(false);
+  });
+
+  it('la Fila Virtual no es una pantalla del conductor: solo ve su panel', () => {
+    expect(NAV_ITEMS.some(n => n.to === '/fila-virtual')).toBe(false);
+    expect(tieneAcceso('Conductor', '/fila-virtual')).toBe(false);
+    expect(NAV_ITEMS.filter(n => n.roles.includes('Conductor')).map(n => n.to)).toEqual(['/conductor']);
+  });
+});
+
+describe('orden del menu', () => {
+  it('Solicitudes es la primera seccion y el Dashboard va justo debajo', () => {
+    const rutas = NAV_ITEMS.map(n => n.to);
+    expect(rutas[0]).toBe('/solicitudes');
+    expect(rutas[1]).toBe('/dashboard');
+  });
+
+  it('para el Administrador el menu empieza por Solicitudes y luego Dashboard', () => {
+    const menu = NAV_ITEMS.filter(n => n.roles.includes('Administrador')).map(n => n.to);
+    expect(menu.slice(0, 2)).toEqual(['/solicitudes', '/dashboard']);
+  });
+
+  it('el reordenamiento no cambia quien accede a cada pantalla', () => {
+    expect(tieneAcceso('Central', '/solicitudes')).toBe(true);
+    expect(tieneAcceso('Central', '/dashboard')).toBe(false);
+    expect(tieneAcceso('Tesorero', '/solicitudes')).toBe(false);
   });
 });
 

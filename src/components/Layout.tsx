@@ -4,7 +4,7 @@ import {
   Box, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText,
   Avatar, Typography, AppBar, Toolbar, Divider, Breadcrumbs, Link as MLink, Chip,
 } from '@mui/material';
-import { LogOut, Menu, PanelLeftClose, ChevronRight, WifiOff, User, ListOrdered, Bell, KeyRound, Smartphone } from 'lucide-react';
+import { LogOut, Menu, PanelLeftClose, ChevronRight, WifiOff, User, Bell, KeyRound, Smartphone } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useConnectionStore } from '../store/connectionStore';
 import { NAV_ITEMS, type Rol } from '../config/permisos';
@@ -42,7 +42,7 @@ export default function Layout() {
 
   const rol = usuario?.rol as Rol | undefined;
   const esConductor = rol === 'Conductor';
-  const navFiltrado = NAV_ITEMS.filter(item => rol && item.roles.includes(rol) && item.to !== '/fila-virtual');
+  const navFiltrado = NAV_ITEMS.filter(item => rol && item.roles.includes(rol));
   const currentPage = NAV_ITEMS.find(item => item.to === location.pathname);
 
   // Nombre/RUT del conductor para la tarjeta de perfil del sidebar -- no viene
@@ -189,21 +189,6 @@ export default function Layout() {
                   </Typography>
                 </Box>
               </Box>
-
-              <ListItemButton
-                component={NavLink}
-                to="/fila-virtual"
-                sx={{
-                  mt: 1, borderRadius: 2.5, py: 1.1,
-                  color: location.pathname === '/fila-virtual' ? '#fff' : 'rgba(255,255,255,.78)',
-                  bgcolor: location.pathname === '/fila-virtual' ? 'rgba(255,255,255,.14)' : 'transparent',
-                  '&:hover': { bgcolor: 'rgba(255,255,255,.08)' },
-                }}
-              >
-                <ListItemIcon sx={{ minWidth: 0, mr: 1.5, color: 'inherit' }}><ListOrdered size={18} /></ListItemIcon>
-                <ListItemText slotProps={{ primary: { sx: { fontSize: 13.5, fontWeight: 600 } } }}>Fila Virtual</ListItemText>
-                <ChevronRight size={15} />
-              </ListItemButton>
             </Box>
           )}
         </Box>

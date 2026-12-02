@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   Box, Typography, Chip, IconButton, Button, Alert, CircularProgress,
   Card, CardContent, Dialog, DialogTitle, DialogContent, DialogActions,
   TextField, MenuItem, InputAdornment, Avatar, ToggleButton, ToggleButtonGroup, Checkbox, FormControlLabel,
 } from '@mui/material';
 import {
-  PhoneCall, Plus, RefreshCw, X, ChevronRight, ChevronLeft,
+  PhoneCall, Plus, RefreshCw, X, ChevronRight,
   Clock, Car, XCircle, History, PhoneMissed, MapPin, Navigation,
   User, MessageSquare, Cross, Users, Calculator, CalendarClock, ShieldAlert, Pencil,
 } from 'lucide-react';
@@ -26,6 +26,9 @@ import ClimaWidget from '../components/ClimaWidget';
 import CotizadorTarifa, { type EstadoCotizacion } from '../components/CotizadorTarifa';
 import RegistroIncumplimientos from '../components/RegistroIncumplimientos';
 import EditarPasajeroDialog from '../components/EditarPasajeroDialog';
+import SeccionFlotante from '../components/SeccionFlotante';
+import { useNovedad } from '../hooks/useNovedad';
+import { alternarSeccion, guardarSeccionAbierta, leerSeccionAbierta, type SeccionId } from '../utils/panelSolicitudes';
 import type { Cotizacion } from '../api/mapas';
 import { getReservas, crearReserva, cancelarReserva, liberarReserva, type Reserva } from '../api/reservas';
 import { useAuthStore } from '../store/authStore';
@@ -56,6 +59,21 @@ const glassSx = {
   border: '1px solid rgba(255,255,255,.1)',
   backdropFilter: 'blur(14px)',
   boxShadow: '0 8px 24px rgba(0,0,0,.35)',
+};
+
+// La barra de titulo y acciones va centrada arriba del mapa y mide ~800 px. Con la ventana ancha
+// las columnas laterales caben a sus lados (a 16 px del borde); con menos ancho se pisarian, asi
+// que ahi bajan para quedar debajo de la barra.
+const ANCHO_PANTALLA_AMPLIA = 1700;
+const ARRIBA_ANGOSTO = 104;
+
+// Tarjeta dentro de una seccion flotante: mas clara que el panel que la contiene, a todo el ancho.
+const tarjetaSx = {
+  bgcolor: 'rgba(255,255,255,.06)',
+  border: '1px solid rgba(255,255,255,.1)',
+  borderRadius: 3,
+  width: '100%',
+  flexShrink: 0,
 };
 
 function HeroStat({ title, value, icon, tone }: { title: string; value: number; icon: React.ReactNode; tone: Tone }) {
@@ -131,21 +149,6 @@ function EstadoChip({ estado }: { estado: string }) {
   );
 }
 
-function ColumnHeader({ icon, bg = 'rgba(255,255,255,.1)', title, count }: { icon: React.ReactNode; bg?: string; title: string; count: React.ReactNode }) {
-  return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
-      <Box sx={{
-        width: 24, height: 24, borderRadius: 1.75, flexShrink: 0, bgcolor: bg,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        {icon}
-      </Box>
-      <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#fff' }}>{title}</Typography>
-      <Box sx={{ ml: 'auto' }}>{count}</Box>
-    </Box>
-  );
-}
-
 function EmptyHint({ text }: { text: string }) {
   return (
     <Typography sx={{ fontSize: 12, color: 'rgba(255,255,255,.55)', textAlign: 'center', py: 2 }}>
@@ -163,7 +166,7 @@ function SolicitudCard({
   cargandoRuta?: boolean;
 }) {
   return (
-    <Card sx={{ ...glassSx, borderRadius: 3, flex: '0 0 220px', scrollSnapAlign: 'start' }}>
+    <Card sx={tarjetaSx}>
       <CardContent sx={{ p: '9px 11px !important', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Typography sx={{ fontFamily: 'Roboto Mono, monospace', fontSize: 10.5, color: 'rgba(255,255,255,.5)' }}>
@@ -248,7 +251,7 @@ function ReservaCard({ reserva, onCancelar, onLiberar }: {
       : { label: reserva.estado === 'EN_CAMINO' ? 'EN CAMINO' : 'ASIGNADA', bg: '#e8ecf9', fg: '#3355a8' };
 
   return (
-    <Card sx={{ ...glassSx, borderRadius: 3, flex: '0 0 220px', scrollSnapAlign: 'start', ...(urgente ? { borderColor: '#c0392b' } : {}) }}>
+    <Card sx={{ ...tarjetaSx, ...(urgente ? { borderColor: '#c0392b' } : {}) }}>
       <CardContent sx={{ p: '9px 11px !important', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Typography sx={{ fontFamily: 'Roboto Mono, monospace', fontSize: 10.5, color: 'rgba(255,255,255,.5)' }}>
@@ -304,61 +307,6 @@ function ReservaCard({ reserva, onCancelar, onLiberar }: {
   );
 }
 
-// Franja con scroll horizontal + flechas -- las flechas solo se muestran si
-// realmente hay contenido oculto a ese lado (se recalcula en cada scroll y
-// cuando cambia la cantidad de tarjetas).
-function FilaHorizontal({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [puedeIzq, setPuedeIzq] = useState(false);
-  const [puedeDer, setPuedeDer] = useState(false);
-
-  const actualizar = useCallback(() => {
-    const el = ref.current;
-    if (!el) return;
-    setPuedeIzq(el.scrollLeft > 4);
-    setPuedeDer(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    actualizar();
-    const el = ref.current;
-    if (!el) return;
-    const obs = new ResizeObserver(actualizar);
-    obs.observe(el);
-    return () => obs.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [children]);
-
-  const desplazar = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * 260, behavior: 'smooth' });
-
-  return (
-    <Box sx={{ position: 'relative' }}>
-      {puedeIzq && (
-        <IconButton
-          size="small" onClick={() => desplazar(-1)}
-          sx={{ position: 'absolute', left: 2, top: '50%', transform: 'translateY(-50%)', zIndex: 3, ...glassSx, color: '#fff', width: 26, height: 26 }}
-        >
-          <ChevronLeft size={15} />
-        </IconButton>
-      )}
-      <Box
-        ref={ref} onScroll={actualizar}
-        sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 0.5, scrollSnapType: 'x proximity' }}
-      >
-        {children}
-      </Box>
-      {puedeDer && (
-        <IconButton
-          size="small" onClick={() => desplazar(1)}
-          sx={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', zIndex: 3, ...glassSx, color: '#fff', width: 26, height: 26 }}
-        >
-          <ChevronRight size={15} />
-        </IconButton>
-      )}
-    </Box>
-  );
-}
-
 export default function SolicitudesCentralPage() {
   const [resumen, setResumen]       = useState<ResumenCentral | null>(null);
   const [historial, setHistorial]   = useState<Solicitud[]>([]);
@@ -390,6 +338,15 @@ export default function SolicitudesCentralPage() {
   const [liberarMotivo, setLiberarMotivo] = useState('');
   const esAdmin = useAuthStore(s => s.usuario?.rol) === 'Administrador';
 
+  // Panel flotante de la izquierda: una seccion desplegada a la vez (o ninguna, para dejar el mapa
+  // libre). Se recuerda cual quedo abierta entre visitas.
+  const [seccionAbierta, setSeccionAbierta] = useState<SeccionId | null>(() => leerSeccionAbierta());
+  const alternarSeccionAbierta = (id: SeccionId) => {
+    const nueva = alternarSeccion(seccionAbierta, id);
+    setSeccionAbierta(nueva);
+    guardarSeccionAbierta(nueva);
+  };
+
   // Geocoding en vivo del origen en el formulario de nueva solicitud (el
   // destino ya no se geocodifica aca: siempre es el mismo hospital).
   const [geocodOrigen, setGeocodOrigen] = useState<{ lat: number; lng: number; direccion_formateada: string } | null>(null);
@@ -411,6 +368,11 @@ export default function SolicitudesCentralPage() {
   // useUbicacionesMoviles). No trae estado_operativo: ese dato se refresca
   // aparte junto con el resto de "moviles" (ver refrescoSilencioso abajo).
   const ubicacionesEnVivo = useUbicacionesMoviles();
+
+  // Pulso en el contador cuando entra algo nuevo (la seccion puede estar cerrada y no se veria).
+  const novedadPendientes = useNovedad(resumen?.pendientes.length);
+  const novedadEnCurso    = useNovedad(resumen?.en_curso.length);
+  const novedadReservas   = useNovedad(reservas.length);
 
   // Solo los DISPONIBLE se ofrecen para asignar a una solicitud; el mapa en
   // cambio muestra todos los estados (para reflejar en vivo cuando un
@@ -641,7 +603,7 @@ export default function SolicitudesCentralPage() {
   );
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 'calc(100vh - 56px)' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 56px)', minHeight: 480 }}>
       {error && <Alert severity="error" sx={{ m: 2 }}>{error}</Alert>}
 
       {loading ? (
@@ -652,7 +614,7 @@ export default function SolicitudesCentralPage() {
         <>
         <Box sx={{
           position: 'relative', overflow: 'hidden',
-          flex: 1, minHeight: 480, bgcolor: '#0b1220',
+          flex: 1, minHeight: 0, bgcolor: '#0b1220',
         }}>
           <Box sx={{ position: 'absolute', inset: 0 }}>
             <MapaDespacho
@@ -762,15 +724,68 @@ export default function SolicitudesCentralPage() {
             </Box>
           )}
 
-          <Box sx={{ position: 'absolute', top: 16, left: 16, zIndex: 2, display: cotizadorAbierto ? 'none' : 'flex', gap: 1, flexWrap: 'wrap', maxWidth: 260, pointerEvents: 'none' }}>
-            <HeroStat title="Móviles en línea" value={Object.keys(ubicacionesEnVivo).length} icon={<Car size={17} />} tone={TONES.blue} />
-            <HeroStat title="En curso" value={resumen.en_curso.length} icon={<Navigation size={17} />} tone={TONES.violet} />
-            <HeroStat title="Pendientes" value={resumen.pendientes.length} icon={<Clock size={17} />} tone={TONES.orange} />
+          {/* Izquierda: moviles en linea + las tres listas (pendientes, en curso y reservas) como
+              secciones plegables flotantes. Cerradas son solo una tarjeta con su contador, asi el mapa
+              queda libre; al pulsar una se despliega (una a la vez) y su contenido hace scroll por
+              dentro. pointerEvents 'none' en el contenedor + 'auto' en cada tarjeta: el espacio vacio
+              deja pasar el arrastre y la rueda al mapa. bottom: 44 deja libre el logo de Google. */}
+          <Box sx={{
+            position: 'absolute', top: ARRIBA_ANGOSTO, left: 16, bottom: 44, zIndex: 2, width: 288,
+            [`@media (min-width: ${ANCHO_PANTALLA_AMPLIA}px)`]: { top: 16 },
+            display: cotizadorAbierto ? 'none' : 'flex', flexDirection: 'column', gap: 1, pointerEvents: 'none',
+          }}>
+            <Box sx={{ flexShrink: 0, alignSelf: 'flex-start' }}>
+              <HeroStat title="Móviles en línea" value={Object.keys(ubicacionesEnVivo).length} icon={<Car size={17} />} tone={TONES.blue} />
+            </Box>
+
+            <SeccionFlotante
+              id="pendientes" titulo="Solicitudes pendientes"
+              icono={<Clock size={15} />} fondoIcono={TONES.orange.grad}
+              contador={resumen.pendientes.length} colorContador={{ bg: 'rgba(194,65,12,.3)', fg: '#f5a06b' }}
+              abierta={seccionAbierta === 'pendientes'} onAlternar={() => alternarSeccionAbierta('pendientes')}
+              novedad={novedadPendientes} textoVacio="Sin pendientes"
+            >
+              {resumen.pendientes.length > 0
+                ? resumen.pendientes.map(s => <SolicitudCard key={s.id_solicitud} sol={s} onAccion={setAccion} />)
+                : null}
+            </SeccionFlotante>
+
+            <SeccionFlotante
+              id="en-curso" titulo="Solicitudes en curso"
+              icono={<Navigation size={15} />} fondoIcono={TONES.violet.grad}
+              contador={resumen.en_curso.length} colorContador={{ bg: 'rgba(126,34,206,.32)', fg: '#d3b0f7' }}
+              abierta={seccionAbierta === 'en_curso'} onAlternar={() => alternarSeccionAbierta('en_curso')}
+              novedad={novedadEnCurso} textoVacio="Sin viajes en curso"
+            >
+              {resumen.en_curso.length > 0
+                ? resumen.en_curso.map(s => (
+                    <SolicitudCard key={s.id_solicitud} sol={s} onAccion={setAccion} onVerRuta={handleVerRuta} cargandoRuta={cargandoRuta} />
+                  ))
+                : null}
+            </SeccionFlotante>
+
+            <SeccionFlotante
+              id="reservas" titulo="Reservas programadas"
+              icono={<CalendarClock size={15} />} fondoIcono="linear-gradient(135deg,#6fd0b0,#2f9e78)"
+              contador={reservas.some(r => r.alerta) ? reservas.filter(r => r.alerta).length : reservas.length}
+              colorContador={reservas.some(r => r.alerta)
+                ? { bg: 'rgba(192,57,43,.4)', fg: '#ff9a9a' }
+                : { bg: 'rgba(47,158,120,.3)', fg: '#6fd0b0' }}
+              abierta={seccionAbierta === 'reservas'} onAlternar={() => alternarSeccionAbierta('reservas')}
+              novedad={novedadReservas} urgente={reservas.some(r => r.alerta)} textoVacio="Sin reservas programadas"
+            >
+              {reservas.length > 0
+                ? reservas.map(r => (
+                    <ReservaCard key={r.id_reserva} reserva={r} onCancelar={handleCancelarReserva} onLiberar={setLiberando} />
+                  ))
+                : null}
+            </SeccionFlotante>
           </Box>
 
           {/* Arriba a la derecha: fila virtual + actividad reciente + clima */}
           <Box sx={{
-            position: 'absolute', top: 16, right: 16, bottom: 16, zIndex: 2, width: 272,
+            position: 'absolute', top: ARRIBA_ANGOSTO, right: 16, bottom: 16, zIndex: 2, width: 272,
+            [`@media (min-width: ${ANCHO_PANTALLA_AMPLIA}px)`]: { top: 16 },
             display: 'flex', flexDirection: 'column', gap: 1.25, overflowY: 'auto', pr: 0.5,
             pointerEvents: 'none',
           }}>
@@ -832,62 +847,6 @@ export default function SolicitudesCentralPage() {
           </Box>
         </Box>
 
-          {/* Solicitudes pendientes y en curso: fuera del mapa, en su propia
-              franja oscura debajo, para que no tapen el mapa ni sus controles. */}
-          <Box sx={{ bgcolor: '#0b1220', p: 2, display: 'flex', flexDirection: 'column', gap: 1.75, flexShrink: 0 }}>
-            <Box>
-              <ColumnHeader
-                icon={<Clock size={13} color="#f5a06b" />}
-                bg="rgba(194,65,12,.28)"
-                title="Solicitudes pendientes"
-                count={countPill(resumen.pendientes.length, 'rgba(194,65,12,.28)', '#f5a06b')}
-              />
-              <FilaHorizontal>
-                {resumen.pendientes.length === 0
-                  ? <EmptyHint text="Sin pendientes" />
-                  : resumen.pendientes.map(s => (
-                      <SolicitudCard key={s.id_solicitud} sol={s} onAccion={setAccion} />
-                    ))
-                }
-              </FilaHorizontal>
-            </Box>
-
-            <Box>
-              <ColumnHeader
-                icon={<Car size={13} color="#7d95d8" />}
-                bg="rgba(51,85,168,.28)"
-                title="Solicitudes en curso"
-                count={countPill(resumen.en_curso.length, 'rgba(51,85,168,.28)', '#7d95d8')}
-              />
-              <FilaHorizontal>
-                {resumen.en_curso.length === 0
-                  ? <EmptyHint text="Sin viajes en curso" />
-                  : resumen.en_curso.map(s => (
-                      <SolicitudCard key={s.id_solicitud} sol={s} onAccion={setAccion} onVerRuta={handleVerRuta} cargandoRuta={cargandoRuta} />
-                    ))
-                }
-              </FilaHorizontal>
-            </Box>
-
-            <Box>
-              <ColumnHeader
-                icon={<CalendarClock size={13} color="#6fd0b0" />}
-                bg="rgba(47,158,120,.28)"
-                title="Reservas programadas"
-                count={reservas.some(r => r.alerta)
-                  ? countPill(reservas.filter(r => r.alerta).length, 'rgba(192,57,43,.35)', '#ff8a8a')
-                  : countPill(reservas.length, 'rgba(47,158,120,.28)', '#6fd0b0')}
-              />
-              <FilaHorizontal>
-                {reservas.length === 0
-                  ? <EmptyHint text="Sin reservas programadas" />
-                  : reservas.map(r => (
-                      <ReservaCard key={r.id_reserva} reserva={r} onCancelar={handleCancelarReserva} onLiberar={setLiberando} />
-                    ))
-                }
-              </FilaHorizontal>
-            </Box>
-          </Box>
         </>
       )}
 

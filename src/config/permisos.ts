@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Users, PhoneCall, BarChart2, DollarSign, Truck, ListOrdered, UserCog, CalendarClock, Contact,
+  LayoutDashboard, Users, PhoneCall, BarChart2, DollarSign, Truck, UserCog, CalendarClock, Contact,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -14,6 +14,12 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   {
+    to: '/solicitudes',
+    label: 'Solicitudes',
+    icon: PhoneCall,
+    roles: ['Administrador', 'Central'],
+  },
+  {
     to: '/dashboard',
     label: 'Dashboard',
     icon: LayoutDashboard,
@@ -24,12 +30,6 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Socios',
     icon: Users,
     roles: ['Administrador', 'Tesorero', 'Secretario'],
-  },
-  {
-    to: '/solicitudes',
-    label: 'Solicitudes',
-    icon: PhoneCall,
-    roles: ['Administrador', 'Central'],
   },
   {
     to: '/reportes',
@@ -65,12 +65,6 @@ export const NAV_ITEMS: NavItem[] = [
     to: '/conductor',
     label: 'Mi Panel',
     icon: Truck,
-    roles: ['Conductor'],
-  },
-  {
-    to: '/fila-virtual',
-    label: 'Fila Virtual',
-    icon: ListOrdered,
     roles: ['Conductor'],
   },
 ];
