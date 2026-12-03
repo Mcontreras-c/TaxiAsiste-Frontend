@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { TextField, type TextFieldProps } from '@mui/material';
 import {
   ERROR_TELEFONO, PREFIJO_TELEFONO, formatearRut, formatearRutAlEscribir,
-  limpiarRut, limpiarTelefono, rutValido, telefonoValido,
+  limpiarRutEscrito, limpiarTelefono, rutValido, telefonoValido,
 } from '../utils/campos';
 
 type Base = Omit<TextFieldProps, 'value' | 'onChange' | 'type'> & {
@@ -28,7 +28,7 @@ export function CampoRut({ value, onChange, onBlur, onFocus, error, helperText, 
       placeholder={resto.placeholder ?? '12345678-5'}
       onChange={e => {
         const escrito = e.target.value;
-        let limpio = limpiarRut(escrito);
+        let limpio = limpiarRutEscrito(escrito);
         // Borrar justo el guion automático borra el número que está antes.
         if (mostrado.endsWith('-') && escrito === mostrado.slice(0, -1)) limpio = limpio.slice(0, -1);
         onChange(limpio);

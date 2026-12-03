@@ -22,42 +22,64 @@ export const MAXIMOS = {
   busqueda: 100,
 } as const;
 
-// eslint-disable-next-line no-control-regex
-const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
-
 const soloPermitidos = (valor: string, noPermitidos: RegExp, maximo: number) =>
   valor.normalize('NFC').replace(noPermitidos, '').slice(0, maximo);
 
 /** Nombres y apellidos: letras, espacio, apóstrofo, punto y guion (O'Higgins, Pérez-Cotapos). */
-export const limpiarNombre = (v: string) => soloPermitidos(v, /[^\p{L} '’.-]/gu, MAXIMOS.nombre);
+export const limpiarNombre = (v: string) =>
+  soloPermitidos(v, /[^\p{L} '’.-]/gu, Infinity)
+    .replace(/^[^\p{L}]+/u, '')
+    .replace(/([ '’.-])\1+/g, '$1')
+    .slice(0, MAXIMOS.nombre);
 
 export const limpiarDireccion = (v: string) =>
-  soloPermitidos(v, /[^\p{L}\p{N} .,#\-°º/'()&:+]/gu, MAXIMOS.direccion);
+  soloPermitidos(v, /[^\p{L}\p{N} .,#\-°º/'()&:+]/gu, Infinity)
+    .replace(/^[^\p{L}\p{N}]+/u, '')
+    .replace(/ {2,}/g, ' ')
+    .slice(0, MAXIMOS.direccion);
 
-/** Observaciones, motivos y descripciones: cualquier signo salvo < y > (y caracteres de control). */
+/** Observaciones, motivos y descripciones: letras, números y puntuación de uso común. */
 export const limpiarTexto = (v: string, maximo: number = MAXIMOS.texto) =>
-  v.replace(CONTROL, '').replace(/[<>]/g, '').slice(0, maximo);
+  soloPermitidos(v, /[^\p{L}\p{N} \n.,:()\-_°º#/¿?¡!'’$%&+]/gu, Infinity).replace(/^\s+/, '').slice(0, maximo);
 
-export const limpiarBusqueda = (v: string) => limpiarTexto(v, MAXIMOS.busqueda).replace(/[\r\n\t]/g, '');
+/** Buscadores: lo que puede aparecer en un nombre, RUT, teléfono, correo, patente o dirección. */
+export const limpiarBusqueda = (v: string) =>
+  soloPermitidos(v, /[^\p{L}\p{N} .,#\-°º'’+_@]/gu, MAXIMOS.busqueda);
 
 /** Marca y modelo del vehículo. */
-export const limpiarAlfanumerico = (v: string) => soloPermitidos(v, /[^\p{L}\p{N} \-./]/gu, MAXIMOS.vehiculo);
+export const limpiarAlfanumerico = (v: string) => soloPermitidos(v.replace(/^[^\p{L}\p{N}]+/u, ''), /[^\p{L}\p{N} \-./]/gu, MAXIMOS.vehiculo);
 
-export const limpiarColor = (v: string) => soloPermitidos(v, /[^\p{L} \-/]/gu, MAXIMOS.color);
+export const limpiarColor = (v: string) =>
+  soloPermitidos(v.replace(/^[^\p{L}]+/u, ''), /[^\p{L} \-/]/gu, MAXIMOS.color);
 
-export const limpiarPatente = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+/** Patente chilena (ABCD12 o AB1234): cada posición admite solo letra o número según corresponda. */
+export function limpiarPatente(v: string): string {
+  let patente = '';
+  for (const c of v.toUpperCase().replace(/[^A-Z0-9]/g, '')) {
+    const letra = /[A-Z]/.test(c);
+    const i = patente.length;
+    const admitido = i < 2 ? letra : i === 2 || (i === 3 ? letra === /[A-Z]/.test(patente[2]) : !letra);
+    if (i < 6 && admitido) patente += c;
+  }
+  return patente;
+}
 
 export const limpiarUsername = (v: string) => v.replace(/[^A-Za-z0-9._-]/g, '').slice(0, MAXIMOS.username);
 
-export const limpiarEmail = (v: string) =>
-  v.replace(CONTROL, '').replace(/[\s<>()",;:\\]/g, '').slice(0, MAXIMOS.email);
+/** Correo: letras sin tilde, números, . _ % + - y una sola @. */
+export const limpiarEmail = (v: string) => {
+  const [usuario, ...dominio] = v.replace(/[^A-Za-z0-9._%+\-@]/g, '').split('@');
+  return (dominio.length ? `${usuario}@${dominio.join('')}` : usuario).slice(0, MAXIMOS.email);
+};
 
 /** Montos en pesos: solo dígitos, sin puntos ni signos. */
-export const limpiarMonto = (v: string) => v.replace(/\D/g, '').slice(0, 9);
+export const limpiarMonto = (v: string) => v.replace(/\D/g, '').replace(/^0+/, '').slice(0, 9);
 
-export const limpiarAnio = (v: string) => v.replace(/\D/g, '').slice(0, 4);
+export const limpiarAnio = (v: string) => v.replace(/\D/g, '').replace(/^[^12]+/, '').slice(0, 4);
 
-export const limpiarPassword = (v: string) => v.replace(CONTROL, '').slice(0, PASSWORD_MAX_LEN);
+/** `maximo` es mayor al escribir una clave ya existente (ingreso), que puede ser antigua. */
+export const limpiarPassword = (v: string, maximo: number = PASSWORD_MAX_LEN) =>
+  soloPermitidos(v, /[^\p{L}0-9!@#$%&*()_\-+=.,?:]/gu, maximo);
 
 // ── RUT ──────────────────────────────────────────────────────────────────────
 // Se guarda y se envía SIN puntos ni guion; el guion es solo para mostrarlo.
@@ -101,6 +123,9 @@ export const rutValido = (v: string) => {
   return /^[1-9]\d{6,7}[\dK]$/.test(limpio) && digitoVerificador(limpio.slice(0, -1)) === limpio.slice(-1);
 };
 
+/** Como `limpiarRut`, para lo que se escribe: la K solo entra como dígito verificador. */
+export const limpiarRutEscrito = (v: string) => limpiarRut(v).replace(/^(\d{0,6})K$/, '$1');
+
 // ── Teléfono (solo celulares de Chile) ───────────────────────────────────────
 /**
  * Lo que queda en el campo después de escribir o pegar: siempre '+569' + hasta 8 dígitos, o ''.
@@ -139,7 +164,7 @@ export const ERROR_TELEFONO = 'El celular debe tener 8 dígitos después de +569
 export const nombreValido = (v: string) => (v.match(/\p{L}/gu)?.length ?? 0) >= 2;
 export const patenteValida = (v: string) => /^([A-Z]{2}\d{4}|[A-Z]{4}\d{2})$/.test(v);
 export const usernameValido = (v: string) => /^[A-Za-z0-9._-]{3,30}$/.test(v);
-export const emailValido = (v: string) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v);
+export const emailValido = (v: string) => /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v);
 
 export function errorPassword(v: string): string | null {
   if (v.length < PASSWORD_MIN_LEN) return `La nueva contraseña debe tener al menos ${PASSWORD_MIN_LEN} caracteres.`;

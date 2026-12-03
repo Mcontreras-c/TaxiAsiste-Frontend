@@ -87,7 +87,7 @@ export default function OlvidePassword() {
               te enviaremos una clave temporal.
             </Typography>
             <TextField
-              type="email" label="Correo" placeholder="tu@correo.cl" fullWidth required
+              label="Correo" placeholder="tu@correo.cl" fullWidth required
               value={email} onChange={e => setEmail(limpiarEmail(e.target.value))}
               slotProps={{
                 input: {
@@ -98,6 +98,7 @@ export default function OlvidePassword() {
                   ),
                   sx: { color: '#fff' },
                 },
+                htmlInput: { inputMode: 'email', autoCapitalize: 'none', spellCheck: false },
                 inputLabel: { sx: { color: 'rgba(255,255,255,.75)' } },
               }}
               sx={{

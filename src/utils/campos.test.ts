@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   errorPassword, formatearRut, formatearRutAlEscribir, limpiarDireccion, limpiarMonto, limpiarNombre,
-  limpiarPatente, limpiarRut, limpiarTelefono, limpiarTexto, limpiarUsername, patenteValida, rutValido,
+  limpiarBusqueda, limpiarPatente, limpiarRut, limpiarTelefono, limpiarTexto, limpiarUsername, patenteValida, rutValido,
+  emailValido, limpiarAnio, limpiarEmail, limpiarPassword, limpiarRutEscrito,
   telefonoInicial, telefonoParaEnviar, telefonoValido,
 } from './campos';
 import { errorDocumento } from './documentos';
@@ -64,11 +65,30 @@ describe('caracteres', () => {
     expect(limpiarDireccion('Av. Pajaritos #3000, Depto 4°<>;{}')).toBe('Av. Pajaritos #3000, Depto 4°');
     expect(limpiarTexto('<b>hola</b>\u0000')).toBe('bhola/b');
     expect(limpiarUsername("admin' --")).toBe('admin--');
+    expect(limpiarBusqueda("O'Higgins 12.345-K +569; x=<1>{}")).toBe("O'Higgins 12.345-K +569 x1");
     expect(limpiarMonto('-5.000,50e3')).toBe('5000503');
     expect(limpiarPatente('ab-cd 12xx')).toBe('ABCD12');
     expect(patenteValida('ABCD12')).toBe(true);
     expect(patenteValida('AB1234')).toBe(true);
     expect(patenteValida('A12345')).toBe(false);
+  });
+
+  it('cada campo admite solo lo suyo', () => {
+    expect(limpiarTexto('  Portón azul; "x"=1 {a} [b] \\ | * @ ^ ~ `')).toBe('Portón azul x1 a b       ');
+    expect(limpiarTexto('¿Llega a las 10:30? Sí, (2° piso) - $5.000 + peaje!\nOk'))
+      .toBe('¿Llega a las 10:30? Sí, (2° piso) - $5.000 + peaje!\nOk');
+    expect(limpiarNombre(" -'Ana  María")).toBe('Ana María');
+    expect(limpiarDireccion('  #;Calle   Uno')).toBe('Calle Uno');
+    expect(limpiarEmail('a b<c>@@co@rreo.cl;')).toBe('abc@correo.cl');
+    expect(emailValido('abc@correo.cl')).toBe(true);
+    expect(emailValido('abc@correo.c1')).toBe(false);
+    expect(limpiarPassword('Cl4ve !@#;<>"\'\\/ {}ñ')).toBe('Cl4ve!@#ñ');
+    expect(limpiarPatente('1AB2CD34')).toBe('AB2' + '3' + '4');
+    expect(limpiarPatente('abc1d23')).toBe('ABCD23');
+    expect(limpiarRutEscrito('12K')).toBe('12');
+    expect(limpiarRutEscrito('1234567k')).toBe('1234567K');
+    expect(limpiarMonto('000120')).toBe('120');
+    expect(limpiarAnio('0a2020')).toBe('2020');
   });
 
   it('exige contraseñas de 8 con letras y números', () => {

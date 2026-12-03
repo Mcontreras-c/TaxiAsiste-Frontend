@@ -114,10 +114,10 @@ export default function PerfilDialog({ open, onClose, onCambiarClave }: Props) {
               </Typography>
 
               <TextField
-                size="small" fullWidth label="Correo" type="email" value={email}
+                size="small" fullWidth label="Correo" value={email}
                 onChange={e => { setEmail(limpiarEmail(e.target.value)); setOk(false); }}
                 helperText="Es el correo donde llegan las claves temporales."
-                slotProps={{ input: { startAdornment: <Mail size={15} color="rgba(255,255,255,.55)" style={{ marginRight: 8 }} /> } }}
+                slotProps={{ input: { startAdornment: <Mail size={15} color="rgba(255,255,255,.55)" style={{ marginRight: 8 }} /> }, htmlInput: { inputMode: 'email', autoCapitalize: 'none' } }}
               />
 
               {cambiaCorreo && (

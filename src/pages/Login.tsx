@@ -13,9 +13,10 @@ import LoginIcon from '@mui/icons-material/Login';
 import logo from '../assets/logo.jpg';
 import taxiHero from '../assets/taxiasiste.webp';
 import { useAuthStore } from '../store/authStore';
+import { limpiarPassword, limpiarUsername } from '../utils/campos';
 
 const schema = z.object({
-  username: z.string().trim().min(1, 'Usuario requerido').max(50, 'Máximo 50 caracteres'),
+  username: z.string().trim().min(1, 'Usuario requerido').max(30, 'Máximo 30 caracteres'),
   password: z.string().min(1, 'Contraseña requerida').max(128, 'Máximo 128 caracteres'),
 });
 
@@ -29,6 +30,9 @@ export default function Login() {
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
   });
+
+  const campoUsuario = register('username');
+  const campoClave = register('password');
 
   useEffect(() => {
     if (isAuthenticated && usuario) {
@@ -86,7 +90,8 @@ export default function Login() {
 
         <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           <TextField
-            {...register('username')}
+            {...campoUsuario}
+            onChange={e => { e.target.value = limpiarUsername(e.target.value); void campoUsuario.onChange(e); }}
             label="Usuario" placeholder="admin" fullWidth autoComplete="username"
             error={!!errors.username} helperText={errors.username?.message}
             slotProps={{
@@ -98,7 +103,7 @@ export default function Login() {
                 ),
                 sx: { color: '#fff' },
               },
-              htmlInput: { maxLength: 50, autoCapitalize: 'none', spellCheck: false },
+              htmlInput: { maxLength: 30, autoCapitalize: 'none', spellCheck: false },
               inputLabel: { sx: { color: 'rgba(255,255,255,.75)' } },
             }}
             sx={{
@@ -107,7 +112,8 @@ export default function Login() {
             }}
           />
           <TextField
-            {...register('password')}
+            {...campoClave}
+            onChange={e => { e.target.value = limpiarPassword(e.target.value, 128); void campoClave.onChange(e); }}
             label="Contraseña" placeholder="••••••••" type={verPassword ? 'text' : 'password'} fullWidth
             autoComplete="current-password"
             error={!!errors.password} helperText={errors.password?.message}
