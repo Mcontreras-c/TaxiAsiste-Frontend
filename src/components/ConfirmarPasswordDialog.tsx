@@ -5,6 +5,7 @@ import {
 import { ShieldCheck } from 'lucide-react';
 import { registrarSolicitante } from '../api/confirmacion';
 import { colors } from '../theme';
+import { limpiarPassword } from '../utils/campos';
 
 /**
  * Dialogo global (montado una vez en Layout) que pide la contraseña cuando el
@@ -47,7 +48,7 @@ export default function ConfirmarPasswordDialog() {
           </Typography>
           <TextField
             autoFocus fullWidth size="small" type="password" label="Tu contraseña"
-            autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)}
+            autoComplete="current-password" value={clave} onChange={(e) => setClave(limpiarPassword(e.target.value))}
           />
           {error && <Alert severity="error">{error}</Alert>}
         </DialogContent>

@@ -15,6 +15,9 @@ import {
 import { colors } from '../theme';
 
 import { formatoFechaHora } from '../utils/formatoFecha';
+import { MAXIMOS, limpiarDireccion, limpiarTexto } from '../utils/campos';
+import { errorDocumento, EXTENSIONES_DOCUMENTO } from '../utils/documentos';
+import { detalleDeError } from '../utils/errores';
 const FORM_VACIO: EventoAgendaInput = { titulo: '', descripcion: '', fecha_hora: '', lugar: '' };
 
 function formatoTamano(bytes: number | null) {
@@ -77,17 +80,19 @@ export default function AgendaPage() {
 
   const handleSubir = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    if (!nombreDoc || !archivo) {
+    if (!nombreDoc.trim() || !archivo) {
       setErrorDoc('Ponle un nombre y elige un archivo.');
       return;
     }
+    const problema = errorDocumento(archivo);
+    if (problema) { setErrorDoc(problema); return; }
     setSubiendo(true); setErrorDoc(null);
     try {
-      await subirDocumentoAgenda(nombreDoc, archivo, categoriaDoc || undefined);
+      await subirDocumentoAgenda(nombreDoc.trim(), archivo, categoriaDoc.trim() || undefined);
       cerrarSubir();
       await loadDocumentos();
-    } catch {
-      setErrorDoc('No se pudo subir el documento.');
+    } catch (err) {
+      setErrorDoc(detalleDeError(err, 'No se pudo subir el documento.'));
     } finally {
       setSubiendo(false);
     }
@@ -117,7 +122,7 @@ export default function AgendaPage() {
 
   const handleSubmit = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    if (!form.titulo || !form.fecha_hora) {
+    if (!form.titulo.trim() || !form.fecha_hora) {
       setFormError('Título y fecha/hora son obligatorios.');
       return;
     }
@@ -131,8 +136,8 @@ export default function AgendaPage() {
       }
       cerrarModal();
       await load();
-    } catch {
-      setFormError('Error al guardar el evento.');
+    } catch (err) {
+      setFormError(detalleDeError(err, 'Error al guardar el evento.'));
     } finally {
       setSaving(false);
     }
@@ -339,13 +344,13 @@ export default function AgendaPage() {
             <TextField
               fullWidth size="small" label="Nombre del documento *" value={nombreDoc}
               placeholder="Ej: Acta reunión directiva 25-09-2026"
-              onChange={e => setNombreDoc(e.target.value)}
+              onChange={e => setNombreDoc(limpiarTexto(e.target.value, MAXIMOS.direccion))}
               helperText="El nombre con el que aparecerá en la lista — no tiene que ser el nombre del archivo."
             />
             <TextField
               fullWidth size="small" label="Categoría (opcional)" value={categoriaDoc}
               placeholder="Ej: Acta, Estatuto, Circular..."
-              onChange={e => setCategoriaDoc(e.target.value)}
+              onChange={e => setCategoriaDoc(limpiarTexto(e.target.value, MAXIMOS.vehiculo))}
             />
             <Button
               variant="outlined" component="label"
@@ -354,7 +359,7 @@ export default function AgendaPage() {
             >
               {archivo ? archivo.name : 'Elegir archivo...'}
               <input
-                ref={fileInputRef} hidden type="file"
+                ref={fileInputRef} hidden type="file" accept={EXTENSIONES_DOCUMENTO.map(x => `.${x}`).join(',')}
                 onChange={e => setArchivo(e.target.files?.[0] ?? null)}
               />
             </Button>
@@ -384,7 +389,7 @@ export default function AgendaPage() {
           <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 0 }}>
             <TextField
               fullWidth size="small" label="Título *" value={form.titulo}
-              onChange={e => setForm(f => ({ ...f, titulo: e.target.value }))}
+              onChange={e => setForm(f => ({ ...f, titulo: limpiarTexto(e.target.value, MAXIMOS.titulo) }))}
             />
             <TextField
               fullWidth size="small" label="Fecha y hora *" type="datetime-local" value={form.fecha_hora}
@@ -393,11 +398,11 @@ export default function AgendaPage() {
             />
             <TextField
               fullWidth size="small" label="Lugar" value={form.lugar ?? ''}
-              onChange={e => setForm(f => ({ ...f, lugar: e.target.value }))}
+              onChange={e => setForm(f => ({ ...f, lugar: limpiarDireccion(e.target.value) }))}
             />
             <TextField
               fullWidth size="small" label="Descripción" multiline minRows={2} value={form.descripcion ?? ''}
-              onChange={e => setForm(f => ({ ...f, descripcion: e.target.value }))}
+              onChange={e => setForm(f => ({ ...f, descripcion: limpiarTexto(e.target.value, MAXIMOS.descripcionEvento) }))}
             />
             {formError && <Alert severity="error">{formError}</Alert>}
           </DialogContent>

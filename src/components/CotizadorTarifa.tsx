@@ -4,6 +4,7 @@ import { X, Calculator, Route } from 'lucide-react';
 import { cotizarTarifa, type Cotizacion } from '../api/mapas';
 import { colors } from '../theme';
 import { formatoPeso, rangoDeRuta, textoRango } from '../utils/tarifa';
+import { limpiarDireccion } from '../utils/campos';
 
 export interface EstadoCotizacion {
   cotizacion: Cotizacion;
@@ -88,7 +89,7 @@ export default function CotizadorTarifa({ onCambio, activa, onActiva, cotizacion
 
       <TextField
         fullWidth size="small" label="Dirección de destino" placeholder="Ej: Av. Pajaritos 3000, Maipú"
-        value={destino} onChange={e => setDestino(e.target.value)}
+        value={destino} onChange={e => setDestino(limpiarDireccion(e.target.value))}
         onKeyDown={e => { if (e.key === 'Enter') calcular(); }} sx={campoSx}
       />
 

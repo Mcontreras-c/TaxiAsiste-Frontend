@@ -27,6 +27,12 @@ import CotizadorTarifa, { type EstadoCotizacion } from '../components/CotizadorT
 import RegistroIncumplimientos from '../components/RegistroIncumplimientos';
 import EditarPasajeroDialog from '../components/EditarPasajeroDialog';
 import SeccionFlotante from '../components/SeccionFlotante';
+import { CampoRut, CampoTelefono } from '../components/campos';
+import {
+  ERROR_RUT, ERROR_TELEFONO, limpiarDireccion, limpiarNombre, limpiarRut, limpiarTexto,
+  nombreValido, rutValido, telefonoInicial, telefonoParaEnviar, telefonoValido,
+} from '../utils/campos';
+import { detalleDeError } from '../utils/errores';
 import { useNovedad } from '../hooks/useNovedad';
 import { alternarSeccion, guardarSeccionAbierta, leerSeccionAbierta, type SeccionId } from '../utils/panelSolicitudes';
 import type { Cotizacion } from '../api/mapas';
@@ -417,15 +423,18 @@ export default function SolicitudesCentralPage() {
     setBuscandoRut(true);
     try {
       const res = await buscarPasajeroPorRut(form.rut);
-      if (res.length > 0) {
-        setPasajeroEncontrado(res[0]);
+      const exacto = res.find(p => limpiarRut(p.rut) === form.rut);
+      if (exacto) {
+        setPasajeroEncontrado(exacto);
         setForm(f => ({
-          ...f, pasajero_id: res[0].id_pasajero, nombre: res[0].nombre, apellido: res[0].apellido,
-          telefono: res[0].telefono ?? '',
+          ...f, pasajero_id: exacto.id_pasajero, nombre: exacto.nombre, apellido: exacto.apellido,
+          telefono: telefonoInicial(exacto.telefono),
         }));
       } else {
+        // Solo se vacia lo que se habia autocompletado: la respuesta puede llegar cuando ya se
+        // esta escribiendo el nombre de un pasajero nuevo.
+        if (pasajeroEncontrado) setForm(f => ({ ...f, pasajero_id: null, nombre: '', apellido: '', telefono: '' }));
         setPasajeroEncontrado(null);
-        setForm(f => ({ ...f, pasajero_id: null, nombre: '', apellido: '', telefono: '' }));
       }
     } finally { setBuscandoRut(false); }
   };
@@ -475,19 +484,27 @@ export default function SolicitudesCentralPage() {
       setFormError('Este RUT no está registrado — completa nombre y apellido para registrarlo.');
       return;
     }
+    if (form.rut && !pasajeroEncontrado) {
+      if (!rutValido(form.rut)) { setFormError(ERROR_RUT); return; }
+      if (!nombreValido(form.nombre) || !nombreValido(form.apellido)) {
+        setFormError('Nombre y apellido deben tener al menos 2 letras.'); return;
+      }
+    }
+    // El telefono solo se envia cuando el pasajero todavia no tiene uno.
+    if (form.rut && !pasajeroEncontrado?.telefono && !telefonoValido(form.telefono)) { setFormError(ERROR_TELEFONO); return; }
     setSaving(true); setFormError(null);
     try {
       let pasajeroId = form.pasajero_id;
       if (!pasajeroId && form.rut) {
         const nuevo = await createPasajero({
           rut: form.rut, nombre: form.nombre, apellido: form.apellido,
-          telefono: form.telefono || null,
+          telefono: telefonoParaEnviar(form.telefono),
         });
         pasajeroId = nuevo.id_pasajero;
         // Queda elegido: si el registro de la carrera se rechaza, al reintentar no se crea dos veces.
         setPasajeroEncontrado(nuevo);
         setForm(f => ({ ...f, pasajero_id: nuevo.id_pasajero }));
-      } else if (pasajeroId && !pasajeroEncontrado?.telefono && form.telefono) {
+      } else if (pasajeroId && !pasajeroEncontrado?.telefono && telefonoParaEnviar(form.telefono)) {
         // El pasajero ya existia pero no tenia telefono registrado -- lo completamos.
         await actualizarTelefonoPasajero(pasajeroId, form.telefono);
       }
@@ -514,8 +531,8 @@ export default function SolicitudesCentralPage() {
       setErrorGeocodOrigen(null);
       setShowForm(false);
       await load();
-    } catch (err: any) {
-      setFormError(err?.response?.data?.detail ?? (modoReserva ? 'Error al crear la reserva.' : 'Error al crear la solicitud.'));
+    } catch (err) {
+      setFormError(detalleDeError(err, modoReserva ? 'Error al crear la reserva.' : 'Error al crear la solicitud.'));
     } finally { setSaving(false); }
   };
 
@@ -525,8 +542,8 @@ export default function SolicitudesCentralPage() {
     try {
       await cancelarReserva(r.id_reserva);
       await load();
-    } catch (err: any) {
-      alert(err?.response?.data?.detail ?? 'No se pudo cancelar la reserva.');
+    } catch (err) {
+      alert(detalleDeError(err, 'No se pudo cancelar la reserva.'));
     }
   };
 
@@ -537,8 +554,8 @@ export default function SolicitudesCentralPage() {
       await liberarReserva(liberando.id_reserva, liberarIncumplio, liberarMotivo.trim() || undefined);
       setLiberando(null); setLiberarIncumplio(false); setLiberarMotivo('');
       await load();
-    } catch (err: any) {
-      alert(err?.response?.data?.detail ?? 'No se pudo quitar el conductor de la reserva.');
+    } catch (err) {
+      alert(detalleDeError(err, 'No se pudo quitar el conductor de la reserva.'));
     } finally { setSaving(false); }
   };
 
@@ -866,7 +883,7 @@ export default function SolicitudesCentralPage() {
             label="Registrar como incumplimiento del conductor (no llegó o no confirmó)"
             slotProps={{ typography: { sx: { fontSize: 13 } } }}
           />
-          <TextField size="small" fullWidth label="Motivo (opcional)" value={liberarMotivo} onChange={e => setLiberarMotivo(e.target.value)} />
+          <TextField size="small" fullWidth label="Motivo (opcional)" value={liberarMotivo} onChange={e => setLiberarMotivo(limpiarTexto(e.target.value, 300))} />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
           <Button onClick={() => setLiberando(null)} sx={{ color: 'text.secondary' }}>Cancelar</Button>
@@ -924,11 +941,11 @@ export default function SolicitudesCentralPage() {
                   </IconButton>
                 )}
               </Box>
-              <Box sx={{ display: 'flex', gap: 1.25 }}>
-                <TextField
-                  size="small" label="RUT del pasajero" placeholder="12345678-9" sx={{ flex: 1.1 }}
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.25 }}>
+                <CampoRut
+                  size="small" label="RUT del pasajero" sx={{ flexBasis: '100%' }}
                   value={form.rut}
-                  onChange={e => setForm(f => ({ ...f, rut: e.target.value }))}
+                  onChange={rut => setForm(f => ({ ...f, rut }))}
                   onBlur={handleRutBlur}
                   slotProps={{ input: { startAdornment: (
                     <InputAdornment position="start"><User size={15} color="#a89f8f" /></InputAdornment>
@@ -938,20 +955,20 @@ export default function SolicitudesCentralPage() {
                   size="small" label="Nombre" sx={{ flex: 1 }}
                   value={form.nombre}
                   disabled={!!pasajeroEncontrado}
-                  onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))}
+                  onChange={e => setForm(f => ({ ...f, nombre: limpiarNombre(e.target.value) }))}
                 />
                 <TextField
                   size="small" label="Apellido" sx={{ flex: 1 }}
                   value={form.apellido}
                   disabled={!!pasajeroEncontrado}
-                  onChange={e => setForm(f => ({ ...f, apellido: e.target.value }))}
+                  onChange={e => setForm(f => ({ ...f, apellido: limpiarNombre(e.target.value) }))}
                 />
               </Box>
-              <TextField
-                fullWidth size="small" label="Teléfono de contacto" placeholder="912345678" sx={{ mt: 1.25 }}
+              <CampoTelefono
+                fullWidth size="small" label="Teléfono de contacto" sx={{ mt: 1.25 }}
                 value={form.telefono}
                 disabled={!!pasajeroEncontrado?.telefono}
-                onChange={e => setForm(f => ({ ...f, telefono: e.target.value }))}
+                onChange={telefono => setForm(f => ({ ...f, telefono }))}
                 slotProps={{ input: { startAdornment: (
                   <InputAdornment position="start"><PhoneCall size={15} color="#a89f8f" /></InputAdornment>
                 ) } }}
@@ -971,7 +988,7 @@ export default function SolicitudesCentralPage() {
                   {modoReserva ? '' : ' (solo puede tomar uno en el hospital)'}.
                 </Alert>
               )}
-              {!buscandoRut && form.rut && !pasajeroEncontrado && (
+              {!buscandoRut && rutValido(form.rut) && !pasajeroEncontrado && (
                 <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.5 }}>
                   RUT no registrado — se registrará como pasajero nuevo con el nombre y apellido de arriba.
                 </Typography>
@@ -987,7 +1004,7 @@ export default function SolicitudesCentralPage() {
                   <TextField fullWidth size="small" label="Dirección de recogida *" placeholder="Calle Falsa 123"
                     value={form.origen}
                     onChange={e => {
-                      setForm(f => ({ ...f, origen: e.target.value }));
+                      setForm(f => ({ ...f, origen: limpiarDireccion(e.target.value) }));
                       setGeocodOrigen(null); setErrorGeocodOrigen(null); setTarifaEstimada(null);
                     }}
                     onBlur={handleOrigenBlur}
@@ -1087,7 +1104,7 @@ export default function SolicitudesCentralPage() {
                 )}
 
                 <TextField fullWidth multiline rows={2} size="small" label="Observaciones (opcional)"
-                  value={form.observaciones} onChange={e => setForm(f => ({ ...f, observaciones: e.target.value }))}
+                  value={form.observaciones} onChange={e => setForm(f => ({ ...f, observaciones: limpiarTexto(e.target.value) }))}
                   slotProps={{ input: { startAdornment: (
                     <InputAdornment position="start" sx={{ alignSelf: 'flex-start', mt: 1 }}><MessageSquare size={15} color="#a89f8f" /></InputAdornment>
                   ) } }} />

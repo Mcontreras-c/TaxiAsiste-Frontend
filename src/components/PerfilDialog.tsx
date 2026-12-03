@@ -6,6 +6,12 @@ import {
 import { UserRound, X, Check, KeyRound, Mail, Phone } from 'lucide-react';
 import { getMiPerfil, actualizarMiPerfil, type PerfilUsuario } from '../api/usuarios';
 import { colors } from '../theme';
+import { CampoTelefono } from './campos';
+import {
+  ERROR_TELEFONO, emailValido, formatearRut, limpiarEmail, limpiarPassword, telefonoInicial,
+  telefonoParaEnviar, telefonoValido,
+} from '../utils/campos';
+import { detalleDeError } from '../utils/errores';
 
 interface Props {
   open: boolean;
@@ -41,7 +47,7 @@ export default function PerfilDialog({ open, onClose, onCambiarClave }: Props) {
   const cargar = (p: PerfilUsuario) => {
     setPerfil(p);
     setEmail(p.email ?? '');
-    setTelefono(p.telefono ?? '');
+    setTelefono(telefonoInicial(p.telefono));
     setPasswordActual('');
   };
 
@@ -55,24 +61,25 @@ export default function PerfilDialog({ open, onClose, onCambiarClave }: Props) {
   }, [open]);
 
   const cambiaCorreo = !!perfil && email.trim().toLowerCase() !== (perfil.email ?? '').toLowerCase();
-  const cambiaTelefono = !!perfil && telefono.trim() !== (perfil.telefono ?? '');
+  const cambiaTelefono = !!perfil && (telefonoParaEnviar(telefono) ?? '') !== (telefonoParaEnviar(telefonoInicial(perfil.telefono)) ?? '');
   const hayCambios = cambiaCorreo || cambiaTelefono;
 
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!perfil || !hayCambios) return;
     if (cambiaCorreo && !passwordActual) { setError('Para cambiar el correo ingresa tu contraseña actual.'); return; }
+    if (cambiaCorreo && !emailValido(email.trim())) { setError('Ingresa un correo válido.'); return; }
+    if (cambiaTelefono && !telefonoValido(telefono)) { setError(ERROR_TELEFONO); return; }
     setGuardando(true); setError(null); setOk(false);
     try {
       const actualizado = await actualizarMiPerfil({
         ...(cambiaCorreo ? { email: email.trim(), password_actual: passwordActual } : {}),
-        ...(cambiaTelefono ? { telefono: telefono.trim() || null } : {}),
+        ...(cambiaTelefono ? { telefono: telefonoParaEnviar(telefono) } : {}),
       });
       cargar(actualizado);
       setOk(true);
     } catch (err: unknown) {
-      const data = (err as { response?: { data?: { detail?: string; email?: string[]; telefono?: string[] } } })?.response?.data;
-      setError(data?.detail ?? data?.email?.[0] ?? data?.telefono?.[0] ?? 'No se pudo guardar el perfil.');
+      setError(detalleDeError(err, 'No se pudo guardar el perfil.'));
     } finally { setGuardando(false); }
   };
 
@@ -100,7 +107,7 @@ export default function PerfilDialog({ open, onClose, onCambiarClave }: Props) {
                 <Chip label={perfil.rol} size="small" sx={{ bgcolor: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.70)', fontWeight: 700 }} />
               </Box>
 
-              {perfil.rut && soloLectura('RUT', perfil.rut)}
+              {perfil.rut && soloLectura('RUT', formatearRut(perfil.rut))}
 
               <Typography sx={{ fontSize: 11.5, color: 'text.secondary', mt: -0.5 }}>
                 Tu nombre, RUT, usuario y rol los administra un administrador.
@@ -108,7 +115,7 @@ export default function PerfilDialog({ open, onClose, onCambiarClave }: Props) {
 
               <TextField
                 size="small" fullWidth label="Correo" type="email" value={email}
-                onChange={e => { setEmail(e.target.value); setOk(false); }}
+                onChange={e => { setEmail(limpiarEmail(e.target.value)); setOk(false); }}
                 helperText="Es el correo donde llegan las claves temporales."
                 slotProps={{ input: { startAdornment: <Mail size={15} color="rgba(255,255,255,.55)" style={{ marginRight: 8 }} /> } }}
               />
@@ -116,13 +123,13 @@ export default function PerfilDialog({ open, onClose, onCambiarClave }: Props) {
               {cambiaCorreo && (
                 <TextField
                   size="small" fullWidth label="Contraseña actual (para confirmar el cambio)" type="password"
-                  value={passwordActual} onChange={e => setPasswordActual(e.target.value)} autoComplete="current-password"
+                  value={passwordActual} onChange={e => setPasswordActual(limpiarPassword(e.target.value))} autoComplete="current-password"
                 />
               )}
 
-              <TextField
-                size="small" fullWidth label="Teléfono" placeholder="+56 9 1234 5678" value={telefono}
-                onChange={e => { setTelefono(e.target.value); setOk(false); }}
+              <CampoTelefono
+                size="small" fullWidth label="Teléfono" value={telefono}
+                onChange={v => { setTelefono(v); setOk(false); }}
                 slotProps={{ input: { startAdornment: <Phone size={15} color="rgba(255,255,255,.55)" style={{ marginRight: 8 }} /> } }}
               />
 

@@ -13,6 +13,8 @@ import { pagarMovil, pagarAtrasos } from '../api/tesoreria';
 import type { ResumenTesorero, DetalleMovilCuota } from '../types';
 import { colors } from '../theme';
 import { InitialsAvatar } from '../components/InitialsAvatar';
+import { formatearRut, limpiarMonto } from '../utils/campos';
+import { detalleDeError } from '../utils/errores';
 
 const PAGO_STYLE: Record<string, { bg: string; fg: string }> = {
   PAGADO:    { bg: 'rgba(52,211,153,.14)', fg: '#34d399' },
@@ -168,16 +170,18 @@ export default function ReportesTesorero() {
 
   const marcarPagado = async (item: DetalleMovilCuota) => {
     if (item.estado_pago === 'PAGADO') return;
+    if (!(Number(tarifa) > 0)) { alert('Ingresa una tarifa mayor que cero.'); return; }
     setPagando(item.id_socio);
     try {
       await pagarMovil(item.id_socio, Number(tarifa), periodo);
       await load(periodo);
-    } catch {
-      alert('Error al registrar el pago.');
+    } catch (err) {
+      alert(detalleDeError(err, 'Error al registrar el pago.'));
     } finally { setPagando(null); }
   };
 
   const ejecutarCierre = async () => {
+    if (!(Number(tarifa) > 0)) { alert('Ingresa una tarifa mayor que cero.'); return; }
     setCerrando(true);
     try {
       const r = await cerrarSemana(periodo, Number(tarifa));
@@ -189,8 +193,8 @@ export default function ReportesTesorero() {
         `• ${r.socios_bloqueados} socio(s) bloqueado(s)`
       );
       await load(periodo);
-    } catch {
-      alert('Error al ejecutar el cierre.');
+    } catch (err) {
+      alert(detalleDeError(err, 'Error al ejecutar el cierre.'));
     } finally { setCerrando(false); }
   };
 
@@ -240,8 +244,8 @@ export default function ReportesTesorero() {
           <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: colors.accent700 }}>Tarifa semanal por móvil:</Typography>
           {editTarifa ? (
             <TextField
-              type="number" size="small" value={tarifa} autoFocus
-              onChange={e => setTarifa(e.target.value)}
+              size="small" value={tarifa} autoFocus slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+              onChange={e => setTarifa(limpiarMonto(e.target.value))}
               onBlur={() => setEditTarifa(false)}
               sx={{ width: 130, bgcolor: 'background.paper' }}
             />
@@ -332,7 +336,7 @@ export default function ReportesTesorero() {
                         <InitialsAvatar nombre={d.socio} size={32} />
                         <Box sx={{ minWidth: 0 }}>
                           <Typography sx={{ fontWeight: 600, fontSize: 13.5 }}>{d.socio}</Typography>
-                          <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,.55)' }}>{d.rut}</Typography>
+                          <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,.55)' }}>{formatearRut(d.rut)}</Typography>
                         </Box>
                       </Box>
 

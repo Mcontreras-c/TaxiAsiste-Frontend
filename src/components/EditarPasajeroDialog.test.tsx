@@ -33,7 +33,7 @@ describe('EditarPasajeroDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(editarPasajero).toHaveBeenCalledTimes(1));
-    expect(editarPasajero).toHaveBeenCalledWith(7, { telefono: '900000000', direccion_frecuente: 'Calle Dos 20' });
+    expect(editarPasajero).toHaveBeenCalledWith(7, { telefono: '+56900000000', direccion_frecuente: 'Calle Dos 20' });
   });
 
   it('en Clientes (permitirNombre) deja cambiar y envia todos los datos', async () => {
@@ -47,7 +47,7 @@ describe('EditarPasajeroDialog', () => {
 
     await waitFor(() => expect(editarPasajero).toHaveBeenCalledTimes(1));
     expect(editarPasajero).toHaveBeenCalledWith(7, {
-      nombre: 'Rosa María', apellido: 'Fuentes', telefono: '956781234', direccion_frecuente: 'Calle Uno 10',
+      nombre: 'Rosa María', apellido: 'Fuentes', telefono: '+56956781234', direccion_frecuente: 'Calle Uno 10',
     });
   });
 });

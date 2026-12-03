@@ -19,10 +19,14 @@ import NuevaPersonaDialog from '../components/NuevaPersonaDialog';
 import HistorialDialog from '../components/HistorialDialog';
 import { useAuthStore } from '../store/authStore';
 import { colors } from '../theme';
+import {
+  emailValido, errorPassword, limpiarBusqueda, limpiarEmail, limpiarNombre, limpiarPassword,
+  limpiarUsername, nombreValido, usernameValido,
+} from '../utils/campos';
+import { detalleDeError } from '../utils/errores';
 
 import { formatoFechaHora } from '../utils/formatoFecha';
 const POR_PAGINA = 6;
-const PASSWORD_MIN_LEN = 6;
 
 const ESTADO_STYLE: Record<string, { bg: string; fg: string }> = {
   ACTIVO:    { bg: 'rgba(52,211,153,.14)', fg: '#34d399' },
@@ -67,8 +71,9 @@ function ModalResetear({ usuario, onClose }: { usuario: UsuarioCuenta; onClose: 
   const confirmar = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (nueva.length < PASSWORD_MIN_LEN) {
-      setError(`La nueva contraseña debe tener al menos ${PASSWORD_MIN_LEN} caracteres.`);
+    const motivo = errorPassword(nueva);
+    if (motivo) {
+      setError(motivo);
       return;
     }
     setSaving(true);
@@ -76,7 +81,7 @@ function ModalResetear({ usuario, onClose }: { usuario: UsuarioCuenta; onClose: 
       await resetearPassword(usuario.id_usuario, nueva);
       setOk(true);
     } catch (err: any) {
-      setError(err?.response?.data?.detail ?? 'No se pudo resetear la contraseña.');
+      setError(detalleDeError(err, 'No se pudo resetear la contraseña.'));
     } finally {
       setSaving(false);
     }
@@ -102,8 +107,8 @@ function ModalResetear({ usuario, onClose }: { usuario: UsuarioCuenta; onClose: 
             <>
               <TextField
                 fullWidth size="small" type={verNueva ? 'text' : 'password'} label="Nueva contraseña" autoFocus
-                value={nueva} onChange={e => setNueva(e.target.value)}
-                helperText="Mínimo 6 caracteres. No se pide la contraseña anterior."
+                value={nueva} onChange={e => setNueva(limpiarPassword(e.target.value))}
+                helperText="Mínimo 8 caracteres, con letras y números. No se pide la contraseña anterior."
                 slotProps={{ input: { endAdornment: (
                   <InputAdornment position="end">
                     <IconButton size="small" onClick={() => setVerNueva(v => !v)} edge="end">
@@ -150,6 +155,15 @@ function ModalEditarUsuario({ usuario, onClose, onGuardado }: { usuario: Usuario
     e.preventDefault();
     setError(null);
     if (!username.trim()) { setError('El usuario es requerido.'); return; }
+    // Solo se revisa lo que cambia: una cuenta antigua se puede seguir editando.
+    if (username !== usuario.username && !usernameValido(username)) {
+      setError('El usuario debe tener de 3 a 30 letras, números, punto, guion o guion bajo.'); return;
+    }
+    if (email !== (usuario.email ?? '') && email && !emailValido(email)) { setError('Ingresa un correo válido.'); return; }
+    if (!esConductor && ((nombre !== (usuario.nombre ?? '') && nombre && !nombreValido(nombre))
+      || (apellido !== (usuario.apellido ?? '') && apellido && !nombreValido(apellido)))) {
+      setError('Nombre y apellido deben tener al menos 2 letras.'); return;
+    }
     setSaving(true);
     try {
       await updateUsuario(usuario.id_usuario, {
@@ -158,12 +172,8 @@ function ModalEditarUsuario({ usuario, onClose, onGuardado }: { usuario: Usuario
         ...(esConductor ? {} : { nombre: nombre.trim(), apellido: apellido.trim() }),
       });
       onGuardado();
-    } catch (err: any) {
-      const detail = err?.response?.data;
-      const primerError = detail && typeof detail === 'object'
-        ? Object.values(detail).flat()[0]
-        : null;
-      setError((primerError as string) ?? detail?.detail ?? 'No se pudo guardar los cambios.');
+    } catch (err) {
+      setError(detalleDeError(err, 'No se pudo guardar los cambios.'));
     } finally {
       setSaving(false);
     }
@@ -188,12 +198,12 @@ function ModalEditarUsuario({ usuario, onClose, onGuardado }: { usuario: Usuario
           )}
           {!esConductor && (
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-              <TextField fullWidth size="small" label="Nombre" value={nombre} onChange={e => setNombre(e.target.value)} />
-              <TextField fullWidth size="small" label="Apellido" value={apellido} onChange={e => setApellido(e.target.value)} />
+              <TextField fullWidth size="small" label="Nombre" value={nombre} onChange={e => setNombre(limpiarNombre(e.target.value))} />
+              <TextField fullWidth size="small" label="Apellido" value={apellido} onChange={e => setApellido(limpiarNombre(e.target.value))} />
             </Box>
           )}
-          <TextField fullWidth size="small" label="Usuario *" value={username} onChange={e => setUsername(e.target.value)} />
-          <TextField fullWidth size="small" label="Email" value={email} onChange={e => setEmail(e.target.value)} />
+          <TextField fullWidth size="small" label="Usuario *" value={username} onChange={e => setUsername(limpiarUsername(e.target.value))} />
+          <TextField fullWidth size="small" label="Email" value={email} onChange={e => setEmail(limpiarEmail(e.target.value))} />
           {error && <Alert severity="error">{error}</Alert>}
         </DialogContent>
         <DialogActions sx={{ p: 3, pt: 1, gap: 1 }}>
@@ -416,7 +426,7 @@ export default function UsuariosPage() {
       <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
         <TextField
           size="small" placeholder="Buscar por nombre o usuario..." value={busqueda}
-          onChange={e => setBusqueda(e.target.value)}
+          onChange={e => setBusqueda(limpiarBusqueda(e.target.value))}
           sx={{ minWidth: 260, flex: 1, maxWidth: 360 }}
           slotProps={{ input: { startAdornment: (
             <InputAdornment position="start"><Search size={15} color="rgba(255,255,255,.55)" /></InputAdornment>

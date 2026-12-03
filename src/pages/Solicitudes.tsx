@@ -9,6 +9,8 @@ import {
 } from '../components/ui';
 
 import { formatoFechaHora } from '../utils/formatoFecha';
+import { limpiarDireccion, limpiarTexto } from '../utils/campos';
+import { detalleDeError } from '../utils/errores';
 const ESTADO_COLOR: Record<string, string> = {
   PENDIENTE:  'bg-orange-500/15 text-orange-400',
   ASIGNADO:   'bg-blue-500/15 text-blue-400',
@@ -92,8 +94,8 @@ export default function SolicitudesPage() {
       setShowModal(false);
       setForm(EMPTY);
       await load();
-    } catch (err: any) {
-      setFormError(err?.response?.data?.detail ?? 'Error al crear la solicitud.');
+    } catch (err) {
+      setFormError(detalleDeError(err, 'Error al crear la solicitud.'));
     } finally {
       setSaving(false);
     }
@@ -200,7 +202,7 @@ export default function SolicitudesPage() {
                   type="text"
                   placeholder={placeholder}
                   value={form[key as keyof FormData]}
-                  onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
+                  onChange={e => setForm(f => ({ ...f, [key]: limpiarDireccion(e.target.value) }))}
                   className="input-field"
                 />
               </div>
@@ -222,7 +224,7 @@ export default function SolicitudesPage() {
               <textarea
                 placeholder="Opcional..."
                 value={form.observaciones}
-                onChange={e => setForm(f => ({ ...f, observaciones: e.target.value }))}
+                onChange={e => setForm(f => ({ ...f, observaciones: limpiarTexto(e.target.value) }))}
                 rows={2}
                 className="input-field resize-none"
               />

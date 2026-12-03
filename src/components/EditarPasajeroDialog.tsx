@@ -7,6 +7,11 @@ import { editarPasajero } from '../api/solicitudes';
 import { detalleDeError } from '../utils/errores';
 import type { Pasajero } from '../types';
 import { colors } from '../theme';
+import { CampoTelefono } from './campos';
+import {
+  ERROR_TELEFONO, formatearRut, limpiarDireccion, limpiarNombre, nombreValido, telefonoInicial,
+  telefonoParaEnviar, telefonoValido,
+} from '../utils/campos';
 
 interface Props {
   pasajero: Pasajero | null;
@@ -38,19 +43,24 @@ export default function EditarPasajeroDialog({ pasajero, onClose, onGuardado, pe
 function Formulario({ pasajero, onClose, onGuardado, permitirNombre }: Omit<Props, 'pasajero' | 'permitirNombre'> & { pasajero: Pasajero; permitirNombre: boolean }) {
   const [form, setForm] = useState({
     nombre: pasajero.nombre, apellido: pasajero.apellido,
-    telefono: pasajero.telefono ?? '', direccion_frecuente: pasajero.direccion_frecuente ?? '',
+    telefono: telefonoInicial(pasajero.telefono), direccion_frecuente: pasajero.direccion_frecuente ?? '',
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const guardar = async () => {
     if (permitirNombre && (!form.nombre.trim() || !form.apellido.trim())) { setError('El nombre y el apellido son obligatorios.'); return; }
+    if (permitirNombre && ((form.nombre !== pasajero.nombre && !nombreValido(form.nombre))
+      || (form.apellido !== pasajero.apellido && !nombreValido(form.apellido)))) {
+      setError('Nombre y apellido deben tener al menos 2 letras.'); return;
+    }
+    if (form.telefono !== telefonoInicial(pasajero.telefono) && !telefonoValido(form.telefono)) { setError(ERROR_TELEFONO); return; }
     setSaving(true); setError(null);
     try {
       const actualizado = await editarPasajero(pasajero.id_pasajero, {
         // Sin permiso, el nombre ni siquiera se envia.
         ...(permitirNombre ? { nombre: form.nombre.trim(), apellido: form.apellido.trim() } : {}),
-        telefono: form.telefono.trim() || null, direccion_frecuente: form.direccion_frecuente.trim() || null,
+        telefono: telefonoParaEnviar(form.telefono), direccion_frecuente: form.direccion_frecuente.trim() || null,
       });
       onGuardado(actualizado);
     } catch (err) {
@@ -66,7 +76,7 @@ function Formulario({ pasajero, onClose, onGuardado, permitirNombre }: Omit<Prop
           <Box>
             <Typography sx={{ fontWeight: 700, fontSize: 17, lineHeight: 1.2 }}>Editar pasajero</Typography>
             <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-              {permitirNombre ? '' : `${pasajero.nombre} ${pasajero.apellido} · `}RUT {pasajero.rut}
+              {permitirNombre ? '' : `${pasajero.nombre} ${pasajero.apellido} · `}RUT {formatearRut(pasajero.rut)}
             </Typography>
           </Box>
         </Box>
@@ -76,15 +86,15 @@ function Formulario({ pasajero, onClose, onGuardado, permitirNombre }: Omit<Prop
         {permitirNombre && (
           <Box sx={{ display: 'flex', gap: 1.25 }}>
             <TextField size="small" label="Nombre" sx={{ flex: 1 }} value={form.nombre}
-              onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))} />
+              onChange={e => setForm(f => ({ ...f, nombre: limpiarNombre(e.target.value) }))} />
             <TextField size="small" label="Apellido" sx={{ flex: 1 }} value={form.apellido}
-              onChange={e => setForm(f => ({ ...f, apellido: e.target.value }))} />
+              onChange={e => setForm(f => ({ ...f, apellido: limpiarNombre(e.target.value) }))} />
           </Box>
         )}
-        <TextField size="small" fullWidth label="Teléfono de contacto" value={form.telefono}
-          onChange={e => setForm(f => ({ ...f, telefono: e.target.value }))} />
+        <CampoTelefono size="small" fullWidth label="Teléfono de contacto" value={form.telefono}
+          onChange={telefono => setForm(f => ({ ...f, telefono }))} />
         <TextField size="small" fullWidth label="Domicilio habitual (opcional)" value={form.direccion_frecuente}
-          onChange={e => setForm(f => ({ ...f, direccion_frecuente: e.target.value }))} />
+          onChange={e => setForm(f => ({ ...f, direccion_frecuente: limpiarDireccion(e.target.value) }))} />
         {error && <Alert severity="error" sx={{ fontSize: 12.5 }}>{error}</Alert>}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>

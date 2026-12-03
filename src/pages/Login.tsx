@@ -15,8 +15,8 @@ import taxiHero from '../assets/taxiasiste.webp';
 import { useAuthStore } from '../store/authStore';
 
 const schema = z.object({
-  username: z.string().min(1, 'Usuario requerido'),
-  password: z.string().min(1, 'Contraseña requerida'),
+  username: z.string().trim().min(1, 'Usuario requerido').max(50, 'Máximo 50 caracteres'),
+  password: z.string().min(1, 'Contraseña requerida').max(128, 'Máximo 128 caracteres'),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -87,7 +87,7 @@ export default function Login() {
         <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           <TextField
             {...register('username')}
-            label="Usuario" placeholder="admin" fullWidth
+            label="Usuario" placeholder="admin" fullWidth autoComplete="username"
             error={!!errors.username} helperText={errors.username?.message}
             slotProps={{
               input: {
@@ -98,6 +98,7 @@ export default function Login() {
                 ),
                 sx: { color: '#fff' },
               },
+              htmlInput: { maxLength: 50, autoCapitalize: 'none', spellCheck: false },
               inputLabel: { sx: { color: 'rgba(255,255,255,.75)' } },
             }}
             sx={{
@@ -108,6 +109,7 @@ export default function Login() {
           <TextField
             {...register('password')}
             label="Contraseña" placeholder="••••••••" type={verPassword ? 'text' : 'password'} fullWidth
+            autoComplete="current-password"
             error={!!errors.password} helperText={errors.password?.message}
             slotProps={{
               input: {
@@ -129,6 +131,7 @@ export default function Login() {
                 ),
                 sx: { color: '#fff' },
               },
+              htmlInput: { maxLength: 128 },
               inputLabel: { sx: { color: 'rgba(255,255,255,.75)' } },
             }}
             sx={{

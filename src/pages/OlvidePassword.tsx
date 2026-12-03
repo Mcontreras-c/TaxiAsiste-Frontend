@@ -6,6 +6,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import logo from '../assets/logo.jpg';
 import taxiHero from '../assets/taxiasiste.webp';
 import { olvidePassword } from '../api/usuarios';
+import { emailValido, limpiarEmail } from '../utils/campos';
 
 export default function OlvidePassword() {
   const [email, setEmail]     = useState('');
@@ -14,7 +15,7 @@ export default function OlvidePassword() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
+    if (!emailValido(email)) return;
     setEnviando(true);
     try {
       await olvidePassword(email);
@@ -87,7 +88,7 @@ export default function OlvidePassword() {
             </Typography>
             <TextField
               type="email" label="Correo" placeholder="tu@correo.cl" fullWidth required
-              value={email} onChange={e => setEmail(e.target.value)}
+              value={email} onChange={e => setEmail(limpiarEmail(e.target.value))}
               slotProps={{
                 input: {
                   startAdornment: (

@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { AlertCircle } from 'lucide-react';
+import { limpiarBusqueda } from '../../utils/campos';
 
 interface AlertProps {
   message: string;
@@ -72,7 +73,7 @@ export function SearchInput({ value, onChange, placeholder = 'Buscar...' }: Sear
         type="text"
         placeholder={placeholder}
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={e => onChange(limpiarBusqueda(e.target.value))}
         className="input-field pl-10"
       />
     </div>

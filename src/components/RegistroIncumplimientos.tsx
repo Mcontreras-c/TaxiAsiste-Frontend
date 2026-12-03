@@ -7,6 +7,7 @@ import { ShieldAlert, X } from 'lucide-react';
 import { getRegistroConductores, type IncumplimientoConductor } from '../api/reservas';
 import { getPasajerosConIncumplimientos, levantarBloqueoPasajero } from '../api/solicitudes';
 import { useAuthStore } from '../store/authStore';
+import { formatearRut } from '../utils/campos';
 import type { Pasajero } from '../types';
 
 const celda = { fontSize: 13, py: 1 } as const;
@@ -114,7 +115,7 @@ export default function RegistroIncumplimientos({ open, onClose }: { open: boole
                   <TableRow key={p.id_pasajero}>
                     <TableCell sx={celda}>
                       <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{p.nombre_completo}</Typography>
-                      <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>{p.rut}{p.telefono ? ` · ${p.telefono}` : ''}</Typography>
+                      <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>{formatearRut(p.rut)}{p.telefono ? ` · ${p.telefono}` : ''}</Typography>
                     </TableCell>
                     <TableCell sx={{ ...celda, fontWeight: 700 }} align="center">{p.incumplimientos}</TableCell>
                     <TableCell sx={celda}>

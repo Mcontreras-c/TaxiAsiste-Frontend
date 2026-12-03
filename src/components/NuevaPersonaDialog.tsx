@@ -7,26 +7,17 @@ import { Plus, X, Car, Briefcase, Lock, Send, Check, ArrowLeft, User } from 'luc
 import { crearConductor, crearUsuario, type RolCuenta } from '../api/usuarios';
 import { sugerirUsername } from '../utils/sugerirCredenciales';
 import { colors } from '../theme';
+import { CampoRut, CampoTelefono } from './campos';
+import {
+  ERROR_RUT, ERROR_TELEFONO, anioValido, emailValido, limpiarAlfanumerico, limpiarAnio, limpiarColor,
+  limpiarEmail, limpiarNombre, limpiarPatente, limpiarUsername, nombreValido, patenteValida, rutValido,
+  telefonoParaEnviar, telefonoValido, usernameValido,
+} from '../utils/campos';
+import { detalleDeError } from '../utils/errores';
 
 type Tipo = 'conductor' | 'personal';
 
 const boton = { color: colors.ink, bgcolor: colors.accent500, '&:hover': { bgcolor: colors.accent600 } } as const;
-
-// Aplana los errores de DRF (campos y campos anidados) al primer mensaje legible.
-function primerError(err: unknown, porDefecto: string): string {
-  const data = (err as { response?: { data?: unknown } })?.response?.data;
-  const buscar = (v: unknown): string | null => {
-    if (typeof v === 'string') return v;
-    if (Array.isArray(v)) return v.length ? buscar(v[0]) : null;
-    if (v && typeof v === 'object') {
-      for (const x of Object.values(v)) { const r = buscar(x); if (r) return r; }
-    }
-    return null;
-  };
-  return buscar(data) ?? porDefecto;
-}
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Tarjeta({ onClick, icono, bg, titulo, texto }: {
   onClick: () => void; icono: React.ReactNode; bg: string; titulo: string; texto: string;
@@ -75,7 +66,7 @@ export default function NuevaPersonaDialog({ roles, onClose, onCreado }: {
   const [color, setColor] = useState('');
 
   const rolesPersonal = roles.filter(r => r.nombre_rol !== 'Conductor');
-  const sugerido = sugerirUsername(nombre, apellido);
+  const sugerido = limpiarUsername(sugerirUsername(nombre, apellido));
   useEffect(() => { if (!usernameTocado) setUsername(sugerido); }, [sugerido, usernameTocado]);
 
   const guardar = async (e: React.FormEvent) => {
@@ -83,24 +74,32 @@ export default function NuevaPersonaDialog({ roles, onClose, onCreado }: {
     setError(null);
     const correo = email.trim();
     if (!nombre.trim() || !apellido.trim()) return setError('Nombre y apellido son requeridos.');
-    if (!EMAIL_RE.test(correo)) return setError('Ingresa un correo válido: ahí se envían las credenciales.');
+    if (!nombreValido(nombre) || !nombreValido(apellido)) return setError('Nombre y apellido deben tener al menos 2 letras.');
+    if (!telefonoValido(telefono)) return setError(ERROR_TELEFONO);
+    if (!emailValido(correo)) return setError('Ingresa un correo válido: ahí se envían las credenciales.');
     if (correo.toLowerCase() !== email2.trim().toLowerCase()) return setError('Los dos correos no coinciden.');
 
     if (tipo === 'conductor') {
-      if (!rut.trim()) return setError('El RUT es requerido.');
+      if (!rut) return setError('El RUT es requerido.');
+      if (!rutValido(rut)) return setError(ERROR_RUT);
       if (!patente.trim() || !marca.trim() || !modelo.trim()) return setError('Patente, marca y modelo del vehículo son requeridos.');
+      if (!patenteValida(patente)) return setError('Patente inválida (ej. ABCD12 o AB1234).');
+      if (anio && !anioValido(anio)) return setError('Año del vehículo fuera de rango.');
+      if (username && !usernameValido(username)) return setError('El usuario debe tener de 3 a 30 caracteres.');
     } else if (!rolId) {
       return setError('Elige un rol.');
     } else if (!username.trim()) {
       return setError('El usuario es requerido.');
+    } else if (!usernameValido(username)) {
+      return setError('El usuario debe tener de 3 a 30 caracteres.');
     }
 
     setGuardando(true);
     try {
       if (tipo === 'conductor') {
         const r = await crearConductor({
-          nombre: nombre.trim(), apellido: apellido.trim(), rut: rut.trim(), email: correo,
-          ...(telefono.trim() ? { telefono: telefono.trim() } : {}),
+          nombre: nombre.trim(), apellido: apellido.trim(), rut, email: correo,
+          ...(telefonoParaEnviar(telefono) ? { telefono } : {}),
           ...(username.trim() ? { username: username.trim() } : {}),
           vehiculo: {
             patente: patente.trim(), marca: marca.trim(), modelo: modelo.trim(),
@@ -113,7 +112,7 @@ export default function NuevaPersonaDialog({ roles, onClose, onCreado }: {
         setResultado({ email: correo, enviado: true });
       }
     } catch (err) {
-      setError(primerError(err, 'No se pudo crear. Revisa los datos.'));
+      setError(detalleDeError(err, 'No se pudo crear. Revisa los datos.'));
     } finally { setGuardando(false); }
   };
 
@@ -185,12 +184,12 @@ export default function NuevaPersonaDialog({ roles, onClose, onCreado }: {
               <User size={16} /><Typography sx={{ fontWeight: 700, fontSize: 14.5 }}>Datos personales</Typography>
             </Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-              <TextField size="small" label="Nombre *" value={nombre} onChange={e => setNombre(e.target.value)} />
-              <TextField size="small" label="Apellido *" value={apellido} onChange={e => setApellido(e.target.value)} />
+              <TextField size="small" label="Nombre *" value={nombre} onChange={e => setNombre(limpiarNombre(e.target.value))} />
+              <TextField size="small" label="Apellido *" value={apellido} onChange={e => setApellido(limpiarNombre(e.target.value))} />
               {tipo === 'conductor' && (
-                <TextField size="small" label="RUT *" value={rut} onChange={e => setRut(e.target.value)} placeholder="12.345.678-5" />
+                <CampoRut size="small" label="RUT *" value={rut} onChange={setRut} />
               )}
-              <TextField size="small" label="Teléfono" value={telefono} onChange={e => setTelefono(e.target.value)} placeholder="+56 9 1234 5678" />
+              <CampoTelefono size="small" label="Teléfono" value={telefono} onChange={setTelefono} />
             </Box>
           </Box>
 
@@ -200,11 +199,11 @@ export default function NuevaPersonaDialog({ roles, onClose, onCreado }: {
                 <Car size={16} /><Typography sx={{ fontWeight: 700, fontSize: 14.5 }}>Vehículo</Typography>
               </Box>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(5,1fr)' }, gap: 2 }}>
-                <TextField size="small" label="Patente *" value={patente} onChange={e => setPatente(e.target.value.toUpperCase())} />
-                <TextField size="small" label="Marca *" value={marca} onChange={e => setMarca(e.target.value)} />
-                <TextField size="small" label="Modelo *" value={modelo} onChange={e => setModelo(e.target.value)} />
-                <TextField size="small" label="Año" type="number" value={anio} onChange={e => setAnio(e.target.value)} />
-                <TextField size="small" label="Color" value={color} onChange={e => setColor(e.target.value)} />
+                <TextField size="small" label="Patente *" value={patente} onChange={e => setPatente(limpiarPatente(e.target.value))} />
+                <TextField size="small" label="Marca *" value={marca} onChange={e => setMarca(limpiarAlfanumerico(e.target.value))} />
+                <TextField size="small" label="Modelo *" value={modelo} onChange={e => setModelo(limpiarAlfanumerico(e.target.value))} />
+                <TextField size="small" label="Año" value={anio} onChange={e => setAnio(limpiarAnio(e.target.value))} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
+                <TextField size="small" label="Color" value={color} onChange={e => setColor(limpiarColor(e.target.value))} />
               </Box>
             </Box>
           )}
@@ -220,11 +219,11 @@ export default function NuevaPersonaDialog({ roles, onClose, onCreado }: {
                 </TextField>
               )}
               <TextField size="small" label="Usuario" value={username}
-                onChange={e => { setUsername(e.target.value); setUsernameTocado(true); }}
+                onChange={e => { setUsername(limpiarUsername(e.target.value)); setUsernameTocado(true); }}
                 helperText={sugerido ? 'Sugerido a partir del nombre; puedes editarlo' : undefined} />
-              <TextField size="small" label="Correo real *" value={email} onChange={e => setEmail(e.target.value)}
+              <TextField size="small" label="Correo real *" value={email} onChange={e => setEmail(limpiarEmail(e.target.value))}
                 helperText="Ahí llegan la clave provisoria y el link de la app" />
-              <TextField size="small" label="Repite el correo *" value={email2} onChange={e => setEmail2(e.target.value)} />
+              <TextField size="small" label="Repite el correo *" value={email2} onChange={e => setEmail2(limpiarEmail(e.target.value))} />
             </Box>
             <Alert severity="info" sx={{ mt: 2, fontSize: 12.5 }}>
               La contraseña se genera sola y se envía únicamente por correo: no se muestra en pantalla.

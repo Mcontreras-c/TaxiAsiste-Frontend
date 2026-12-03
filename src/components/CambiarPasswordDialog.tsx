@@ -5,6 +5,8 @@ import {
 } from '@mui/material';
 import { KeyRound, X, Check, Eye, EyeOff } from 'lucide-react';
 import { cambiarPassword } from '../api/usuarios';
+import { errorPassword, limpiarPassword } from '../utils/campos';
+import { detalleDeError } from '../utils/errores';
 
 export default function CambiarPasswordDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [actual, setActual]   = useState('');
@@ -35,8 +37,9 @@ export default function CambiarPasswordDialog({ open, onClose }: { open: boolean
     e.preventDefault();
     setError(null);
 
-    if (nueva.length < 6) {
-      setError('La nueva contraseña debe tener al menos 6 caracteres.');
+    const motivo = errorPassword(nueva);
+    if (motivo) {
+      setError(motivo);
       return;
     }
     if (nueva !== repetir) {
@@ -49,8 +52,8 @@ export default function CambiarPasswordDialog({ open, onClose }: { open: boolean
       await cambiarPassword(actual, nueva);
       setOk(true);
       setActual(''); setNueva(''); setRepetir('');
-    } catch (err: any) {
-      setError(err?.response?.data?.detail ?? 'No se pudo cambiar la contraseña.');
+    } catch (err) {
+      setError(detalleDeError(err, 'No se pudo cambiar la contraseña.'));
     } finally {
       setSaving(false);
     }
@@ -73,18 +76,18 @@ export default function CambiarPasswordDialog({ open, onClose }: { open: boolean
             <>
               <TextField
                 fullWidth size="small" type={ver ? 'text' : 'password'} label="Contraseña actual" autoFocus
-                value={actual} onChange={e => setActual(e.target.value)}
+                value={actual} onChange={e => setActual(limpiarPassword(e.target.value))}
                 slotProps={ojito}
               />
               <TextField
                 fullWidth size="small" type={ver ? 'text' : 'password'} label="Nueva contraseña"
-                value={nueva} onChange={e => setNueva(e.target.value)}
-                helperText="Mínimo 6 caracteres."
+                value={nueva} onChange={e => setNueva(limpiarPassword(e.target.value))}
+                helperText="Mínimo 8 caracteres, con letras y números."
                 slotProps={ojito}
               />
               <TextField
                 fullWidth size="small" type={ver ? 'text' : 'password'} label="Repetir nueva contraseña"
-                value={repetir} onChange={e => setRepetir(e.target.value)}
+                value={repetir} onChange={e => setRepetir(limpiarPassword(e.target.value))}
                 slotProps={ojito}
               />
               {error && <Alert severity="error">{error}</Alert>}

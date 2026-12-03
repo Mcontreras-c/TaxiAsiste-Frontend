@@ -7,7 +7,7 @@ import {
 } from '@mui/material';
 import {
   Users, Plus, AlertTriangle, X, Search, Phone, MapPin,
-  Car, ChevronDown, ChevronRight, Lock, Unlock, Pencil, Check, Download, UserX, UserCheck,
+  Car, ChevronDown, ChevronRight, Lock, Unlock, Pencil, Check, Download, UserX, UserCheck, MessageCircle,
 } from 'lucide-react';
 import { exportarAExcel } from '../utils/exportarExcel';
 import {
@@ -18,7 +18,15 @@ import type { Socio, Movil } from '../types';
 import { colors } from '../theme';
 import { InitialsAvatar } from '../components/InitialsAvatar';
 import ConfirmarBajaDialog from '../components/ConfirmarBajaDialog';
+import AvisoBloqueoDialog from '../components/AvisoBloqueoDialog';
 import { useAuthStore } from '../store/authStore';
+import { CampoRut, CampoTelefono } from '../components/campos';
+import {
+  ERROR_RUT, ERROR_TELEFONO, MAXIMOS, anioValido, formatearRut, limpiarAlfanumerico, limpiarAnio,
+  limpiarBusqueda, limpiarColor, limpiarDireccion, limpiarNombre, limpiarPatente, limpiarRut, limpiarTexto,
+  nombreValido, patenteValida, rutValido, telefonoInicial, telefonoParaEnviar, telefonoValido,
+} from '../utils/campos';
+import { detalleDeError } from '../utils/errores';
 
 const ESTADO_STYLE: Record<string, { bg: string; fg: string }> = {
   ACTIVO:    { bg: 'rgba(52,211,153,.14)', fg: '#34d399' },
@@ -50,12 +58,10 @@ interface SocioFormData {
 
 const SOCIO_EMPTY: SocioFormData = { rut: '', nombre: '', apellido: '', telefono: '', direccion: '' };
 
-const SOCIO_CAMPOS: { label: string; key: keyof SocioFormData; placeholder: string }[] = [
-  { label: 'RUT *',      key: 'rut',       placeholder: '12345678-9' },
-  { label: 'Nombre *',   key: 'nombre',    placeholder: 'Juan' },
-  { label: 'Apellido *', key: 'apellido',  placeholder: 'Pérez' },
-  { label: 'Teléfono',   key: 'telefono',  placeholder: '912345678' },
-  { label: 'Dirección',  key: 'direccion', placeholder: 'Av. Principal 123' },
+const SOCIO_CAMPOS: { label: string; key: 'nombre' | 'apellido' | 'direccion'; placeholder: string; limpiar: (v: string) => string }[] = [
+  { label: 'Nombre *',   key: 'nombre',    placeholder: 'Juan',              limpiar: limpiarNombre },
+  { label: 'Apellido *', key: 'apellido',  placeholder: 'Pérez',             limpiar: limpiarNombre },
+  { label: 'Dirección',  key: 'direccion', placeholder: 'Av. Principal 123', limpiar: limpiarDireccion },
 ];
 
 interface VehiculoFormData {
@@ -68,12 +74,12 @@ interface VehiculoFormData {
 
 const VEHICULO_EMPTY: VehiculoFormData = { patente: '', marca: '', modelo: '', anio: '', color: '' };
 
-const VEHICULO_CAMPOS: { label: string; key: keyof VehiculoFormData; placeholder: string; width: number }[] = [
-  { label: 'Patente', key: 'patente', placeholder: 'ABCD12',  width: 130 },
-  { label: 'Marca',   key: 'marca',   placeholder: 'Toyota',  width: 130 },
-  { label: 'Modelo',  key: 'modelo',  placeholder: 'Corolla', width: 130 },
-  { label: 'Año',     key: 'anio',    placeholder: '2020',    width: 90 },
-  { label: 'Color',   key: 'color',   placeholder: 'Blanco',  width: 110 },
+const VEHICULO_CAMPOS: { label: string; key: keyof VehiculoFormData; placeholder: string; width: number; limpiar: (v: string) => string }[] = [
+  { label: 'Patente', key: 'patente', placeholder: 'ABCD12',  width: 130, limpiar: limpiarPatente },
+  { label: 'Marca',   key: 'marca',   placeholder: 'Toyota',  width: 130, limpiar: limpiarAlfanumerico },
+  { label: 'Modelo',  key: 'modelo',  placeholder: 'Corolla', width: 130, limpiar: limpiarAlfanumerico },
+  { label: 'Año',     key: 'anio',    placeholder: '2020',    width: 90,  limpiar: limpiarAnio },
+  { label: 'Color',   key: 'color',   placeholder: 'Blanco',  width: 110, limpiar: limpiarColor },
 ];
 
 // ---------- Tarjeta de vehiculo (dentro del desplegable de cada socio) ----------
@@ -106,6 +112,13 @@ function TarjetaVehiculo({
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.patente) { setError('La patente es obligatoria.'); return; }
+    // Lo que no cambia se respeta como esta guardado; solo se revisa lo nuevo.
+    if (form.patente !== movil?.patente && !patenteValida(form.patente)) {
+      setError('Patente inválida (ej. ABCD12 o AB1234).'); return;
+    }
+    if (form.anio && form.anio !== String(movil?.anio ?? '') && !anioValido(form.anio)) {
+      setError('Año del vehículo fuera de rango.'); return;
+    }
     setSaving(true); setError(null);
     try {
       const payload = {
@@ -123,8 +136,8 @@ function TarjetaVehiculo({
         onVehiculoCreado(nuevo);
       }
       setEditando(false);
-    } catch (err: any) {
-      setError(err?.response?.data?.patente?.[0] ?? 'Error al guardar el vehículo.');
+    } catch (err) {
+      setError(detalleDeError(err, 'Error al guardar el vehículo.'));
     } finally {
       setSaving(false);
     }
@@ -146,10 +159,10 @@ function TarjetaVehiculo({
     return (
       <Box sx={{ p: 3, bgcolor: 'rgba(255,255,255,.05)' }}>
         <Box component="form" onSubmit={guardar} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          {VEHICULO_CAMPOS.map(({ label, key, placeholder, width }) => (
+          {VEHICULO_CAMPOS.map(({ label, key, placeholder, width, limpiar }) => (
             <TextField
               key={key} size="small" label={label} placeholder={placeholder} value={form[key]}
-              onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
+              onChange={e => setForm(f => ({ ...f, [key]: limpiar(e.target.value) }))}
               sx={{ width, bgcolor: 'background.paper' }}
             />
           ))}
@@ -283,6 +296,8 @@ export default function SociosPage() {
   const [bajando, setBajando] = useState(false);
   const [errorBaja, setErrorBaja] = useState<string | null>(null);
   const [reactivando, setReactivando] = useState<number | null>(null);
+  // Socio bloqueado al que se le va a avisar por WhatsApp.
+  const [socioAviso, setSocioAviso] = useState<Socio | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -303,8 +318,10 @@ export default function SociosPage() {
   const totalInactivos = socios.filter(s => s.estado_socio === 'INACTIVO').length;
   const activos = socios.filter(s => s.estado_socio !== 'INACTIVO');
 
+  // El RUT se encuentra escrito con o sin puntos y guion.
+  const buscado = search.toLowerCase().replace(/\.(?=\d)/g, '');
   const filtered = (verInactivos ? socios : activos).filter(s =>
-    `${s.nombre} ${s.apellido} ${s.rut}`.toLowerCase().includes(search.toLowerCase())
+    `${s.nombre} ${s.apellido} ${limpiarRut(s.rut)} ${formatearRut(s.rut)}`.toLowerCase().includes(buscado)
   );
 
   const confirmarBaja = async () => {
@@ -355,7 +372,7 @@ export default function SociosPage() {
       filas: filtered.map(s => {
         const m = movilDe(s.id_socio);
         return {
-          rut: s.rut,
+          rut: formatearRut(s.rut),
           nombre: s.nombre_completo,
           telefono: s.telefono ?? '—',
           direccion: s.direccion ?? '—',
@@ -372,8 +389,8 @@ export default function SociosPage() {
   const abrirEditar = (s: Socio) => {
     setSocioEditando(s);
     setForm({
-      rut: s.rut, nombre: s.nombre_completo.split(' ')[0] ?? '', apellido: s.nombre_completo.split(' ').slice(1).join(' '),
-      telefono: s.telefono ?? '', direccion: s.direccion ?? '',
+      rut: limpiarRut(s.rut), nombre: s.nombre, apellido: s.apellido,
+      telefono: telefonoInicial(s.telefono), direccion: s.direccion ?? '',
     });
     setFormError(null);
     setModal('editar');
@@ -399,10 +416,11 @@ export default function SociosPage() {
     if (motivo === null) return;
     setBloqueando(s.id_socio);
     try {
-      await bloquearSocio(s.id_socio, motivo);
+      await bloquearSocio(s.id_socio, limpiarTexto(motivo, MAXIMOS.motivo).trim());
+      setSocioAviso(s);
       await load();
-    } catch {
-      setError('No se pudo bloquear al socio.');
+    } catch (err) {
+      setError(detalleDeError(err, 'No se pudo bloquear al socio.'));
     } finally {
       setBloqueando(null);
     }
@@ -410,23 +428,32 @@ export default function SociosPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.rut || !form.nombre || !form.apellido) {
+    if (!form.rut || !form.nombre.trim() || !form.apellido.trim()) {
       setFormError('RUT, nombre y apellido son obligatorios.');
       return;
+    }
+    const antes = socioEditando;
+    if (form.rut !== limpiarRut(antes?.rut) && !rutValido(form.rut)) { setFormError(ERROR_RUT); return; }
+    if (form.telefono !== telefonoInicial(antes?.telefono) && !telefonoValido(form.telefono)) {
+      setFormError(ERROR_TELEFONO); return;
+    }
+    if ((form.nombre !== antes?.nombre && !nombreValido(form.nombre))
+      || (form.apellido !== antes?.apellido && !nombreValido(form.apellido))) {
+      setFormError('Nombre y apellido deben tener al menos 2 letras.'); return;
     }
     setSaving(true);
     setFormError(null);
     try {
       if (socioEditando) {
         await updateSocio(socioEditando.id_socio, {
-          rut: form.rut, nombre: form.nombre, apellido: form.apellido,
-          telefono: form.telefono || null, direccion: form.direccion || null,
+          rut: form.rut, nombre: form.nombre.trim(), apellido: form.apellido.trim(),
+          telefono: telefonoParaEnviar(form.telefono), direccion: form.direccion.trim() || null,
         });
       }
       cerrarModal();
       await load();
-    } catch (err: any) {
-      setFormError(err?.response?.data?.rut?.[0] ?? err?.response?.data?.patente?.[0] ?? 'Error al guardar.');
+    } catch (err) {
+      setFormError(detalleDeError(err, 'Error al guardar.'));
     } finally {
       setSaving(false);
     }
@@ -473,7 +500,7 @@ export default function SociosPage() {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
         <TextField
           size="small" placeholder="Buscar por nombre o RUT..." value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={e => setSearch(limpiarBusqueda(e.target.value))}
           sx={{ flex: 1, minWidth: 220, maxWidth: 360, bgcolor: 'background.paper', borderRadius: 2 }}
           slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} color="rgba(255,255,255,.55)" /></InputAdornment> } }}
         />
@@ -552,7 +579,7 @@ export default function SociosPage() {
                         <InitialsAvatar nombre={s.nombre_completo} size={38} />
                         <Box sx={{ minWidth: 0 }}>
                           <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{s.nombre_completo}</Typography>
-                          <Typography sx={{ fontFamily: 'Roboto Mono, monospace', fontSize: 11.5, color: 'text.secondary' }}>{s.rut}</Typography>
+                          <Typography sx={{ fontFamily: 'Roboto Mono, monospace', fontSize: 11.5, color: 'text.secondary', whiteSpace: 'nowrap' }}>{formatearRut(s.rut)}</Typography>
                         </Box>
                       </Box>
 
@@ -612,15 +639,24 @@ export default function SociosPage() {
                             </Button>
                           )
                         ) : s.estado_socio === 'BLOQUEADO' ? (
-                          <Button
-                            size="small" variant="outlined" color="success"
-                            disabled={desbloqueando === s.id_socio}
-                            onClick={e => { e.stopPropagation(); handleDesbloquear(s); }}
-                            startIcon={<Unlock size={13} />}
-                            sx={{ fontSize: 11, whiteSpace: 'nowrap' }}
-                          >
-                            Desbloquear
-                          </Button>
+                          <>
+                            <Button
+                              size="small" variant="outlined" color="success"
+                              disabled={desbloqueando === s.id_socio}
+                              onClick={e => { e.stopPropagation(); handleDesbloquear(s); }}
+                              startIcon={<Unlock size={13} />}
+                              sx={{ fontSize: 11, whiteSpace: 'nowrap' }}
+                            >
+                              Desbloquear
+                            </Button>
+                            <IconButton
+                              size="small" title="Avisar por WhatsApp" aria-label="Avisar por WhatsApp"
+                              onClick={e => { e.stopPropagation(); setSocioAviso(s); }}
+                              sx={{ border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', color: '#34d399' }}
+                            >
+                              <MessageCircle size={13} />
+                            </IconButton>
+                          </>
                         ) : (
                           <Button
                             size="small" variant="outlined" color="error"
@@ -682,13 +718,17 @@ export default function SociosPage() {
           <IconButton size="small" onClick={cerrarModal}><X size={18} /></IconButton>
         </DialogTitle>
         <Box component="form" onSubmit={handleSubmit}>
-          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 0 }}>
-            {SOCIO_CAMPOS.map(({ label, key, placeholder }) => (
+          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
+            <CampoRut fullWidth size="small" label="RUT *" value={form.rut}
+              onChange={rut => setForm(f => ({ ...f, rut }))} />
+            {SOCIO_CAMPOS.map(({ label, key, placeholder, limpiar }) => (
               <TextField
                 key={key} fullWidth size="small" label={label} placeholder={placeholder}
-                value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
+                value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: limpiar(e.target.value) }))}
               />
             ))}
+            <CampoTelefono fullWidth size="small" label="Teléfono" value={form.telefono}
+              onChange={telefono => setForm(f => ({ ...f, telefono }))} />
 
             {formError && <Alert severity="error">{formError}</Alert>}
           </DialogContent>
@@ -702,6 +742,11 @@ export default function SociosPage() {
           </DialogActions>
         </Box>
       </Dialog>
+
+      <AvisoBloqueoDialog
+        persona={socioAviso && { nombre: socioAviso.nombre_completo, telefono: socioAviso.telefono }}
+        onClose={() => setSocioAviso(null)}
+      />
 
       <ConfirmarBajaDialog
         open={!!socioBaja}

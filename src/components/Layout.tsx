@@ -16,6 +16,7 @@ import PerfilDialog from './PerfilDialog';
 import ConfirmarPasswordDialog from './ConfirmarPasswordDialog';
 import { useCierreInactividad } from '../hooks/useCierreInactividad';
 import { olvidarPermiso } from '../api/confirmacion';
+import { formatearRut } from '../utils/campos';
 import logo from '../assets/logo.jpg';
 
 const ROL_LABEL: Record<Rol, string> = {
@@ -185,7 +186,7 @@ export default function Layout() {
                     {perfilConductor?.nombre ?? usuario?.username}
                   </Typography>
                   <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,.6)' }}>
-                    {perfilConductor ? `RUT: ${perfilConductor.rut}` : ''}
+                    {perfilConductor ? `RUT: ${formatearRut(perfilConductor.rut)}` : ''}
                   </Typography>
                 </Box>
               </Box>

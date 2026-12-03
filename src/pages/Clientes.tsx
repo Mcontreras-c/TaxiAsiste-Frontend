@@ -12,6 +12,7 @@ import type { ClienteAdmin, Pasajero } from '../types';
 import { InitialsAvatar } from '../components/InitialsAvatar';
 import EditarPasajeroDialog from '../components/EditarPasajeroDialog';
 import { detalleDeError } from '../utils/errores';
+import { MAXIMOS, formatearRut, limpiarBusqueda, limpiarTexto } from '../utils/campos';
 import ConfirmarBajaDialog from '../components/ConfirmarBajaDialog';
 
 const FILTROS: { valor: FiltroClientes; etiqueta: string }[] = [
@@ -67,7 +68,7 @@ export default function Clientes() {
   const bloquear = (c: ClienteAdmin) => {
     const motivo = window.prompt(`Motivo del bloqueo de ${c.nombre_completo} (opcional):`, '');
     if (motivo === null) return;
-    void accion(() => bloquearPasajero(c.id_pasajero, motivo), 'No se pudo bloquear al cliente.');
+    void accion(() => bloquearPasajero(c.id_pasajero, limpiarTexto(motivo, MAXIMOS.motivo).trim()), 'No se pudo bloquear al cliente.');
   };
 
   const confirmarBaja = async () => {
@@ -103,7 +104,7 @@ export default function Clientes() {
       <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', mb: 2 }}>
         <TextField
           size="small" placeholder="Buscar por RUT, nombre o teléfono…" value={texto}
-          onChange={e => setTexto(e.target.value)} sx={{ width: 360, maxWidth: '100%' }}
+          onChange={e => setTexto(limpiarBusqueda(e.target.value))} sx={{ width: 360, maxWidth: '100%' }}
           slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} /></InputAdornment> } }}
         />
         <ToggleButtonGroup size="small" exclusive value={filtro} onChange={(_, v) => v !== null && setFiltro(v)}>
@@ -140,7 +141,7 @@ export default function Clientes() {
                 <InitialsAvatar nombre={c.nombre_completo} size={38} />
                 <Box sx={{ minWidth: 0 }}>
                   <Typography noWrap sx={{ fontWeight: 700, fontSize: 14.5 }}>{c.nombre_completo}</Typography>
-                  <Typography sx={{ fontSize: 12, color: 'text.secondary', fontFamily: 'Roboto Mono, monospace' }}>{c.rut}</Typography>
+                  <Typography sx={{ fontSize: 12, color: 'text.secondary', fontFamily: 'Roboto Mono, monospace' }}>{formatearRut(c.rut)}</Typography>
                 </Box>
               </Box>
               <Typography sx={{ fontSize: 13.5 }}>{c.telefono ?? '—'}</Typography>

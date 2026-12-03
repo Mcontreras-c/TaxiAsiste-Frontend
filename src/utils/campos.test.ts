@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import {
+  errorPassword, formatearRut, formatearRutAlEscribir, limpiarDireccion, limpiarMonto, limpiarNombre,
+  limpiarPatente, limpiarRut, limpiarTelefono, limpiarTexto, limpiarUsername, patenteValida, rutValido,
+  telefonoInicial, telefonoParaEnviar, telefonoValido,
+} from './campos';
+import { errorDocumento } from './documentos';
+
+describe('RUT', () => {
+  it('pone el guion solo al completar el número (9 millones y 21 millones)', () => {
+    expect(formatearRutAlEscribir('912345')).toBe('912345');
+    expect(formatearRutAlEscribir('9123456')).toBe('9123456-');
+    expect(formatearRutAlEscribir('91234567')).toBe('9123456-7');
+    expect(formatearRutAlEscribir('2123456')).toBe('2123456');
+    expect(formatearRutAlEscribir('21234567')).toBe('21234567-');
+    expect(formatearRutAlEscribir('212345678')).toBe('21234567-8');
+  });
+
+  it('guarda sin puntos ni guion', () => {
+    expect(limpiarRut('12.345.678-5')).toBe('123456785');
+    expect(limpiarRut("12345678-k' OR 1=1")).toBe('123456781'); // solo digitos y K, maximo 9
+    expect(limpiarRut('1K2K')).toBe('12K');
+    expect(formatearRut('123456785')).toBe('12345678-5');
+    expect(formatearRut(null)).toBe('');
+  });
+
+  it('valida el dígito verificador', () => {
+    expect(rutValido('123456785')).toBe(true);
+    expect(rutValido('12.345.678-5')).toBe(true);
+    expect(rutValido('123456789')).toBe(false);
+    expect(rutValido('')).toBe(false);
+  });
+});
+
+describe('teléfono', () => {
+  it('siempre empieza con +569 y admite 8 dígitos', () => {
+    expect(limpiarTelefono('+5691', '+569')).toBe('+5691');
+    expect(limpiarTelefono('+569123456789', '+56912345678')).toBe('+56912345678');
+    expect(limpiarTelefono('+569abc<12', '+569')).toBe('+56912');
+    expect(limpiarTelefono('+56', '+569')).toBe('+569');
+    expect(limpiarTelefono('', '+569')).toBe('');
+  });
+
+  it('entiende un número pegado con 9 o +56 9 delante', () => {
+    expect(limpiarTelefono('+569912345678', '+569')).toBe('+56912345678');
+    expect(limpiarTelefono('+569+56 9 1234 5678', '+569')).toBe('+56912345678');
+    expect(limpiarTelefono('56912345678', '')).toBe('+56912345678');
+  });
+
+  it('convierte formatos antiguos y no envía el prefijo solo', () => {
+    expect(telefonoInicial('912345678')).toBe('+56912345678');
+    expect(telefonoInicial('+56 9 1234 5678')).toBe('+56912345678');
+    expect(telefonoInicial(null)).toBe('');
+    expect(telefonoParaEnviar('+569')).toBeNull();
+    expect(telefonoValido('+569')).toBe(true);
+    expect(telefonoValido('+5691234')).toBe(false);
+  });
+});
+
+describe('caracteres', () => {
+  it('quita lo que no corresponde sin romper nombres legítimos', () => {
+    expect(limpiarNombre("María O'Higgins-Núñez")).toBe("María O'Higgins-Núñez");
+    expect(limpiarNombre('Juan<script>1;')).toBe('Juanscript');
+    expect(limpiarDireccion('Av. Pajaritos #3000, Depto 4°<>;{}')).toBe('Av. Pajaritos #3000, Depto 4°');
+    expect(limpiarTexto('<b>hola</b>\u0000')).toBe('bhola/b');
+    expect(limpiarUsername("admin' --")).toBe('admin--');
+    expect(limpiarMonto('-5.000,50e3')).toBe('5000503');
+    expect(limpiarPatente('ab-cd 12xx')).toBe('ABCD12');
+    expect(patenteValida('ABCD12')).toBe(true);
+    expect(patenteValida('AB1234')).toBe(true);
+    expect(patenteValida('A12345')).toBe(false);
+  });
+
+  it('exige contraseñas de 8 con letras y números', () => {
+    expect(errorPassword('abc123')).not.toBeNull();
+    expect(errorPassword('abcdefgh')).not.toBeNull();
+    expect(errorPassword('12345678')).not.toBeNull();
+    expect(errorPassword('abcd1234')).toBeNull();
+  });
+
+  it('solo acepta documentos permitidos y livianos', () => {
+    expect(errorDocumento({ name: 'acta.PDF', size: 100 })).toBeNull();
+    expect(errorDocumento({ name: 'virus.exe', size: 100 })).not.toBeNull();
+    expect(errorDocumento({ name: 'sin_extension', size: 100 })).not.toBeNull();
+    expect(errorDocumento({ name: 'foto.png', size: 11 * 1024 * 1024 })).not.toBeNull();
+  });
+});

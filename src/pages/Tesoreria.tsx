@@ -10,6 +10,8 @@ import {
   Modal, PageHeader, StatCard, TableCell, TableRow,
 } from '../components/ui';
 import { exportarAExcel } from '../utils/exportarExcel';
+import { MAXIMOS, limpiarMonto, limpiarTexto } from '../utils/campos';
+import { detalleDeError } from '../utils/errores';
 
 const TIPO_COLOR: Record<string, string> = {
   INGRESO: 'bg-emerald-500/15 text-emerald-400',
@@ -98,32 +100,35 @@ export default function TesoreriaPage() {
     if (!cuotaSeleccionada) { setFormError('Selecciona una cuota.'); return; }
     setSaving(true); setFormError(null);
     try {
-      await registrarPagoCuota(Number(cuotaSeleccionada), observacion || undefined);
+      await registrarPagoCuota(Number(cuotaSeleccionada), observacion.trim() || undefined);
       setModal(null); setCuotaSeleccionada(''); setObservacion('');
       await load();
       getResumenMensual(mes).then(setResumenMes).catch(() => {});
-    } catch (err: any) {
-      setFormError(err?.response?.data?.error ?? 'Error al registrar el pago.');
+    } catch (err) {
+      setFormError(detalleDeError(err, 'Error al registrar el pago.'));
     } finally { setSaving(false); }
   };
 
   const handleMovimiento = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!movForm.descripcion || !movForm.monto) { setFormError('Descripción y monto son obligatorios.'); return; }
+    if (!movForm.descripcion.trim() || !movForm.monto) { setFormError('Descripción y monto son obligatorios.'); return; }
+    if (!(Number(movForm.monto) > 0 && Number(movForm.monto) <= 100_000_000)) {
+      setFormError('El monto debe ser mayor que cero y hasta $100.000.000.'); return;
+    }
     setSaving(true); setFormError(null);
     try {
       await createMovimiento({
         tipo: movForm.tipo,
         categoria: movForm.categoria as any,
-        descripcion: movForm.descripcion,
+        descripcion: movForm.descripcion.trim(),
         monto: Number(movForm.monto),
         fecha: new Date().toISOString().split('T')[0],
       });
       setModal(null); setMovForm(MOV_EMPTY);
       await load();
       getResumenMensual(mes).then(setResumenMes).catch(() => {});
-    } catch (err: any) {
-      setFormError(err?.response?.data?.detail ?? 'Error al registrar el movimiento.');
+    } catch (err) {
+      setFormError(detalleDeError(err, 'Error al registrar el movimiento.'));
     } finally { setSaving(false); }
   };
 
@@ -300,7 +305,7 @@ export default function TesoreriaPage() {
                 type="text"
                 placeholder="Opcional..."
                 value={observacion}
-                onChange={e => setObservacion(e.target.value)}
+                onChange={e => setObservacion(limpiarTexto(e.target.value, MAXIMOS.observacionCuota))}
                 className="input-field"
               />
             </div>
@@ -351,18 +356,18 @@ export default function TesoreriaPage() {
                 type="text"
                 placeholder="Ej: Pago arriendo local"
                 value={movForm.descripcion}
-                onChange={e => setMovForm(f => ({ ...f, descripcion: e.target.value }))}
+                onChange={e => setMovForm(f => ({ ...f, descripcion: limpiarTexto(e.target.value, MAXIMOS.descripcion) }))}
                 className="input-field"
               />
             </div>
             <div>
               <label className="block text-sm font-medium text-white/80 mb-1.5">Monto ($) *</label>
               <input
-                type="number"
-                min="1"
+                type="text"
+                inputMode="numeric"
                 placeholder="50000"
                 value={movForm.monto}
-                onChange={e => setMovForm(f => ({ ...f, monto: e.target.value }))}
+                onChange={e => setMovForm(f => ({ ...f, monto: limpiarMonto(e.target.value) }))}
                 className="input-field"
               />
             </div>

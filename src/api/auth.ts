@@ -4,7 +4,8 @@ import type { LoginResponse } from '../types';
 export async function login(username: string, password: string): Promise<LoginResponse> {
   localStorage.removeItem('access_token');
   localStorage.removeItem('refresh_token');
-  const { data } = await apiClient.post<LoginResponse>('/login/', { username, password });
+  // cliente: 'web' -> el servidor rechaza aqui a los roles sin panel web (paletero) sin abrirles sesion.
+  const { data } = await apiClient.post<LoginResponse>('/login/', { username, password, cliente: 'web' });
   localStorage.setItem('access_token', data.access);
   localStorage.setItem('refresh_token', data.refresh);
   return data;
