@@ -33,7 +33,8 @@ export const deleteEventoAgenda = (id: number) =>
 export interface DocumentoAgenda {
   id_documento: number;
   nombre: string;
-  archivo: string;
+  /** Solo el nombre del archivo guardado (de ahi sale la extension): no hay enlace directo. */
+  nombre_archivo: string;
   categoria: string | null;
   usuario_subio: number | null;
   usuario_subio_nombre: string | null;
@@ -53,6 +54,12 @@ export const subirDocumentoAgenda = (nombre: string, archivo: File, categoria?: 
     .post<DocumentoAgenda>('/documentos-agenda/', form, { headers: { 'Content-Type': 'multipart/form-data' } })
     .then(r => r.data);
 };
+
+/** El archivo solo se entrega con sesion: por eso se pide por la API y no con un enlace. */
+export const descargarDocumentoAgenda = (id: number) =>
+  apiClient
+    .get<Blob>(`/documentos-agenda/${id}/descargar/`, { responseType: 'blob', timeout: 60000 })
+    .then(r => r.data);
 
 export const deleteDocumentoAgenda = (id: number) =>
   apiClient.delete(`/documentos-agenda/${id}/`);

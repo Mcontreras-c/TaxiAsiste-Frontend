@@ -9,15 +9,16 @@ import {
 } from 'lucide-react';
 import {
   getEventosAgenda, createEventoAgenda, updateEventoAgenda, deleteEventoAgenda,
-  getDocumentosAgenda, subirDocumentoAgenda, deleteDocumentoAgenda,
+  getDocumentosAgenda, subirDocumentoAgenda, deleteDocumentoAgenda, descargarDocumentoAgenda,
   type EventoAgenda, type EventoAgendaInput, type DocumentoAgenda,
 } from '../api/agenda';
 import { colors } from '../theme';
 
 import { formatoFechaHora } from '../utils/formatoFecha';
 import { MAXIMOS, limpiarDireccion, limpiarTexto } from '../utils/campos';
-import { errorDocumento, EXTENSIONES_DOCUMENTO } from '../utils/documentos';
+import { errorDocumento, EXTENSIONES_DOCUMENTO, nombreDescarga } from '../utils/documentos';
 import { detalleDeError } from '../utils/errores';
+import { guardarArchivo } from '../utils/guardarArchivo';
 const FORM_VACIO: EventoAgendaInput = { titulo: '', descripcion: '', fecha_hora: '', lugar: '' };
 
 function formatoTamano(bytes: number | null) {
@@ -54,6 +55,7 @@ export default function AgendaPage() {
   const [subiendo, setSubiendo]       = useState(false);
   const [errorDoc, setErrorDoc]       = useState<string | null>(null);
   const [eliminandoDoc, setEliminandoDoc] = useState<number | null>(null);
+  const [descargandoDoc, setDescargandoDoc] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
@@ -95,6 +97,17 @@ export default function AgendaPage() {
       setErrorDoc(detalleDeError(err, 'No se pudo subir el documento.'));
     } finally {
       setSubiendo(false);
+    }
+  };
+
+  const handleDescargarDoc = async (d: DocumentoAgenda) => {
+    setDescargandoDoc(d.id_documento); setErrorDoc(null);
+    try {
+      guardarArchivo(await descargarDocumentoAgenda(d.id_documento), nombreDescarga(d.nombre, d.nombre_archivo));
+    } catch {
+      setErrorDoc(`No se pudo descargar "${d.nombre}".`);
+    } finally {
+      setDescargandoDoc(null);
     }
   };
 
@@ -317,9 +330,12 @@ export default function AgendaPage() {
                   </Box>
                 </Box>
                 <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
-                  <IconButton size="small" component="a" href={d.archivo} target="_blank" rel="noopener noreferrer"
-                    sx={{ border: '1px solid', borderColor: 'divider' }}>
-                    <Download size={13} />
+                  <IconButton
+                    size="small" onClick={() => handleDescargarDoc(d)} disabled={descargandoDoc === d.id_documento}
+                    aria-label={`Descargar ${d.nombre}`}
+                    sx={{ border: '1px solid', borderColor: 'divider' }}
+                  >
+                    {descargandoDoc === d.id_documento ? <CircularProgress size={13} /> : <Download size={13} />}
                   </IconButton>
                   <IconButton
                     size="small" onClick={() => handleEliminarDoc(d)} disabled={eliminandoDoc === d.id_documento}

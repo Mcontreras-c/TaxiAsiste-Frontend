@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { guardarArchivo } from './guardarArchivo';
 
 export interface ColumnaExport {
   header: string;
@@ -43,12 +44,5 @@ export async function exportarAExcel(nombreArchivo: string, hojas: HojaExport[])
 
   const buffer = await wb.xlsx.writeBuffer();
   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nombreArchivo.endsWith('.xlsx') ? nombreArchivo : `${nombreArchivo}.xlsx`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  guardarArchivo(blob, nombreArchivo.endsWith('.xlsx') ? nombreArchivo : `${nombreArchivo}.xlsx`);
 }
