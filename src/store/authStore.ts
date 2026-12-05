@@ -9,8 +9,10 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  /** Mensaje para la pantalla de ingreso tras una salida que lo necesita (ej. cambio de clave). */
+  aviso: string | null;
   login: (username: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: (aviso?: string) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -21,9 +23,10 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       isLoading: false,
       error: null,
+      aviso: null,
 
       login: async (username, password) => {
-        set({ isLoading: true, error: null });
+        set({ isLoading: true, error: null, aviso: null });
         try {
           const data = await apiLogin(username, password);
           set({
@@ -38,9 +41,10 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      logout: () => {
+      logout: (aviso) => {
         apiLogout();
-        set({ usuario: null, token: null, isAuthenticated: false, error: null });
+        // El aviso solo se reemplaza si llega uno: las peticiones que quedaban en curso vuelven a llamar a logout().
+        set((s) => ({ usuario: null, token: null, isAuthenticated: false, error: null, aviso: aviso ?? s.aviso }));
       },
     }),
     {

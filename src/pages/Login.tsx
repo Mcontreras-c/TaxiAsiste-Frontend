@@ -24,7 +24,7 @@ type FormData = z.infer<typeof schema>;
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login, isLoading, error, isAuthenticated, usuario } = useAuthStore();
+  const { login, isLoading, error, aviso, isAuthenticated, usuario } = useAuthStore();
   const [verPassword, setVerPassword] = useState(false);
 
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
@@ -146,6 +146,7 @@ export default function Login() {
             }}
           />
 
+          {aviso && !error && <Alert severity="success">{aviso}</Alert>}
           {error && <Alert severity="error">{error}</Alert>}
 
           <Button

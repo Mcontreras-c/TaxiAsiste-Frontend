@@ -23,14 +23,27 @@ const EVENTOS: Record<string, { texto: string; bg: string; fg: string }> = {
   CONFIRMACION_FALLIDA:    { texto: 'Clave incorrecta al confirmar', bg: 'rgba(248,113,113,.14)', fg: '#f87171' },
   CONFIRMACION_BLOQUEADA:  { texto: 'Confirmación bloqueada', bg: 'rgba(248,113,113,.14)', fg: '#f87171' },
   BLOQUEO_LEVANTADO:       { texto: 'Bloqueo de pasajero levantado', bg: 'rgba(52,211,153,.14)', fg: '#34d399' },
+  INGRESO_FALLIDO:         { texto: 'Ingreso fallido', bg: 'rgba(248,113,113,.14)', fg: '#f87171' },
+  INGRESO_PAUSADO:         { texto: 'Ingreso pausado por intentos', bg: 'rgba(248,113,113,.14)', fg: '#f87171' },
+  INGRESO_RECHAZADO:       { texto: 'Ingreso rechazado', bg: 'rgba(251,146,60,.14)', fg: '#fb923c' },
+  PAGO:                    { texto: 'Pago de cuota', bg: 'rgba(52,211,153,.14)', fg: '#34d399' },
+  CUOTA_CREADA:            { texto: 'Cuota creada', bg: 'rgba(96,165,250,.14)', fg: '#60a5fa' },
+  CUOTA_EDITADA:           { texto: 'Cuota editada', bg: 'rgba(96,165,250,.14)', fg: '#60a5fa' },
+  CUOTA_ELIMINADA:         { texto: 'Cuota eliminada', bg: 'rgba(248,113,113,.14)', fg: '#f87171' },
+  MOVIMIENTO_CREADO:       { texto: 'Movimiento de caja', bg: 'rgba(96,165,250,.14)', fg: '#60a5fa' },
+  MOVIMIENTO_EDITADO:      { texto: 'Movimiento editado', bg: 'rgba(251,146,60,.14)', fg: '#fb923c' },
+  MOVIMIENTO_ELIMINADO:    { texto: 'Movimiento eliminado', bg: 'rgba(248,113,113,.14)', fg: '#f87171' },
+  CIERRE_SEMANA:           { texto: 'Cierre de semana', bg: 'rgba(255,222,0,.12)', fg: '#fcd34d' },
+  CIERRE_PERIODO:          { texto: 'Cierre de período', bg: 'rgba(255,222,0,.12)', fg: '#fcd34d' },
 };
 
-const ENTIDAD: Record<string, string> = { USUARIO: 'Cuenta', SOCIO: 'Socio', MOVIL: 'Vehículo', PASAJERO: 'Pasajero' };
+const ENTIDAD: Record<string, string> = { USUARIO: 'Cuenta', SOCIO: 'Socio', MOVIL: 'Vehículo', PASAJERO: 'Pasajero', CUOTA: 'Cuota' };
 
 /**
- * Quien hizo que: acciones de administracion registradas por el servidor (altas, ediciones,
- * bajas, bloqueos, claves). Con `usuarioId` muestra solo lo de esa persona (cuenta, ficha de
- * socio y vehiculos); sin el, lo mas reciente de todo el sistema. Solo Administrador.
+ * Quien hizo que: acciones registradas por el servidor (altas, ediciones, bajas, bloqueos,
+ * claves, ingresos fallidos, pagos y cierres). Con `usuarioId` muestra solo lo de esa persona
+ * (cuenta, ficha de socio, vehiculos y cuotas); sin el, lo mas reciente de todo el sistema.
+ * Solo Administrador.
  */
 export default function HistorialDialog({ open, onClose, usuarioId, titulo }: {
   open: boolean; onClose: () => void; usuarioId?: number; titulo?: string;

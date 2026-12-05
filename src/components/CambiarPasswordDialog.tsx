@@ -3,8 +3,10 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, Button,
   IconButton, Alert, CircularProgress, Box, Typography, InputAdornment,
 } from '@mui/material';
-import { KeyRound, X, Check, Eye, EyeOff } from 'lucide-react';
+import { KeyRound, X, Eye, EyeOff } from 'lucide-react';
+import { olvidarPermiso } from '../api/confirmacion';
 import { cambiarPassword } from '../api/usuarios';
+import { useAuthStore } from '../store/authStore';
 import { errorPassword, limpiarPassword } from '../utils/campos';
 import { detalleDeError } from '../utils/errores';
 
@@ -13,9 +15,9 @@ export default function CambiarPasswordDialog({ open, onClose }: { open: boolean
   const [nueva, setNueva]     = useState('');
   const [repetir, setRepetir] = useState('');
   const [error, setError]     = useState<string | null>(null);
-  const [ok, setOk]           = useState(false);
   const [saving, setSaving]   = useState(false);
   const [ver, setVer]         = useState(false);
+  const logout = useAuthStore(s => s.logout);
 
   // Un solo ojito por campo, pero los tres comparten el estado (mostrar/ocultar juntos).
   const ojito = {
@@ -29,7 +31,7 @@ export default function CambiarPasswordDialog({ open, onClose }: { open: boolean
   };
 
   const limpiarYCerrar = () => {
-    setActual(''); setNueva(''); setRepetir(''); setError(null); setOk(false); setVer(false);
+    setActual(''); setNueva(''); setRepetir(''); setError(null); setVer(false);
     onClose();
   };
 
@@ -50,8 +52,10 @@ export default function CambiarPasswordDialog({ open, onClose }: { open: boolean
     setSaving(true);
     try {
       await cambiarPassword(actual, nueva);
-      setOk(true);
-      setActual(''); setNueva(''); setRepetir('');
+      // El servidor cierra la sesion al cambiar la clave: se sale aqui mismo y el aviso queda en el ingreso.
+      limpiarYCerrar();
+      olvidarPermiso();
+      logout('Contraseña actualizada. Vuelve a ingresar con la nueva.');
     } catch (err) {
       setError(detalleDeError(err, 'No se pudo cambiar la contraseña.'));
     } finally {
@@ -70,43 +74,34 @@ export default function CambiarPasswordDialog({ open, onClose }: { open: boolean
       </DialogTitle>
       <Box component="form" onSubmit={handleSubmit}>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 0 }}>
-          {ok ? (
-            <Alert severity="success" icon={<Check size={18} />}>Tu contraseña se actualizó correctamente.</Alert>
-          ) : (
-            <>
-              <TextField
-                fullWidth size="small" type={ver ? 'text' : 'password'} label="Contraseña actual" autoFocus
-                value={actual} onChange={e => setActual(limpiarPassword(e.target.value))}
-                slotProps={ojito}
-              />
-              <TextField
-                fullWidth size="small" type={ver ? 'text' : 'password'} label="Nueva contraseña"
-                value={nueva} onChange={e => setNueva(limpiarPassword(e.target.value))}
-                helperText="Mínimo 8 caracteres, con letras y números."
-                slotProps={ojito}
-              />
-              <TextField
-                fullWidth size="small" type={ver ? 'text' : 'password'} label="Repetir nueva contraseña"
-                value={repetir} onChange={e => setRepetir(limpiarPassword(e.target.value))}
-                slotProps={ojito}
-              />
-              {error && <Alert severity="error">{error}</Alert>}
-            </>
-          )}
+          <TextField
+            fullWidth size="small" type={ver ? 'text' : 'password'} label="Contraseña actual" autoFocus
+            value={actual} onChange={e => setActual(limpiarPassword(e.target.value))}
+            slotProps={ojito}
+          />
+          <TextField
+            fullWidth size="small" type={ver ? 'text' : 'password'} label="Nueva contraseña"
+            value={nueva} onChange={e => setNueva(limpiarPassword(e.target.value))}
+            helperText="Mínimo 8 caracteres, con letras y números."
+            slotProps={ojito}
+          />
+          <TextField
+            fullWidth size="small" type={ver ? 'text' : 'password'} label="Repetir nueva contraseña"
+            value={repetir} onChange={e => setRepetir(limpiarPassword(e.target.value))}
+            slotProps={ojito}
+          />
+          <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+            Al guardar se cierra la sesión y hay que ingresar con la nueva contraseña.
+          </Typography>
+          {error && <Alert severity="error">{error}</Alert>}
         </DialogContent>
         <DialogActions sx={{ p: 3, pt: 1, gap: 1 }}>
-          {ok ? (
-            <Button fullWidth variant="contained" onClick={limpiarYCerrar}>Listo</Button>
-          ) : (
-            <>
-              <Button fullWidth variant="outlined" onClick={limpiarYCerrar} sx={{ color: 'text.secondary', borderColor: 'rgba(20,17,11,.18)' }}>
-                Cancelar
-              </Button>
-              <Button fullWidth type="submit" variant="contained" disabled={saving} startIcon={saving ? <CircularProgress size={14} color="inherit" /> : undefined}>
-                {saving ? 'Guardando...' : 'Guardar'}
-              </Button>
-            </>
-          )}
+          <Button fullWidth variant="outlined" onClick={limpiarYCerrar} sx={{ color: 'text.secondary', borderColor: 'rgba(20,17,11,.18)' }}>
+            Cancelar
+          </Button>
+          <Button fullWidth type="submit" variant="contained" disabled={saving} startIcon={saving ? <CircularProgress size={14} color="inherit" /> : undefined}>
+            {saving ? 'Guardando...' : 'Guardar'}
+          </Button>
         </DialogActions>
       </Box>
     </Dialog>
