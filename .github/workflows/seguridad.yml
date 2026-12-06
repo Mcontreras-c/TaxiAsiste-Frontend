@@ -1,0 +1,35 @@
+name: Seguridad
+
+# Revisa que las dependencias no tengan vulnerabilidades conocidas (OWASP A06).
+# Corre en cada push y tambien cada lunes: un aviso nuevo puede aparecer sin que
+# nadie suba codigo.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 12 * * 1'
+  workflow_dispatch:
+
+jobs:
+  dependencias:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      # npm audit lee package-lock.json: no hace falta instalar nada.
+      # Lo que llega al navegador de los usuarios (sin las herramientas de desarrollo):
+      # bloquea si hay un aviso alto o critico.
+      - name: Dependencias de la web (bloquea con avisos altos o criticos)
+        run: npm audit --omit=dev --audit-level=high
+
+      # Todo el arbol, herramientas de desarrollo incluidas. Informativo: hoy quedan
+      # avisos moderados dentro de exceljs sin version corregida que no sea bajar de
+      # version mayor (ver CONTEXTO.md del servidor, "Dependencias").
+      - name: Todas las dependencias (informativo)
+        run: npm audit
+        continue-on-error: true
