@@ -3,7 +3,7 @@ import {
   errorPassword, formatearRut, formatearRutAlEscribir, limpiarDireccion, limpiarMonto, limpiarNombre,
   limpiarBusqueda, limpiarPatente, limpiarRut, limpiarTelefono, limpiarTexto, limpiarUsername, patenteValida, rutValido,
   emailValido, limpiarAnio, limpiarEmail, limpiarPassword, limpiarRutEscrito,
-  telefonoInicial, telefonoParaEnviar, telefonoValido,
+  telefonoInicial, telefonoParaEnviar, telefonoValido, codigoValido, limpiarCodigo,
 } from './campos';
 import { errorDocumento } from './documentos';
 
@@ -96,6 +96,19 @@ describe('caracteres', () => {
     expect(errorPassword('abcdefgh')).not.toBeNull();
     expect(errorPassword('12345678')).not.toBeNull();
     expect(errorPassword('abcd1234')).toBeNull();
+  });
+
+  it('el código de recuperación se escribe en mayúsculas, con guion automático y sin caracteres confusos', () => {
+    expect(limpiarCodigo('abcd')).toBe('ABCD');
+    expect(limpiarCodigo('abcd2345')).toBe('ABCD-2345');
+    expect(limpiarCodigo('abcd-2345')).toBe('ABCD-2345');
+    expect(limpiarCodigo(' ab cd\t23 45 ')).toBe('ABCD-2345');
+    expect(limpiarCodigo('0O1IL U')).toBe(''); // 0, O, 1, I, L y U no existen en el código
+    expect(limpiarCodigo("AB'--;<>CD")).toBe('ABCD'); // comillas, guiones y signos se descartan
+    expect(limpiarCodigo('ABCDEFGHJKMN')).toBe('ABCD-EFGH'); // nunca más de 8
+    expect(codigoValido('ABCD-2345')).toBe(true);
+    expect(codigoValido('ABCD-234')).toBe(false);
+    expect(codigoValido('')).toBe(false);
   });
 
   it('solo acepta documentos permitidos y livianos', () => {

@@ -72,6 +72,17 @@ export const limpiarEmail = (v: string) => {
   return (dominio.length ? `${usuario}@${dominio.join('')}` : usuario).slice(0, MAXIMOS.email);
 };
 
+/**
+ * Código de recuperación de clave: llega por correo como ABCD-EFGH. Sin 0/O, 1/I/L ni U, porque se lee y se
+ * escribe a mano. Se escribe en mayúsculas y el guion se pone solo.
+ */
+export const LARGO_CODIGO = 8;
+export const limpiarCodigo = (v: string) => {
+  const c = v.toUpperCase().replace(/[^2-9A-HJKMNP-TV-Z]/g, '').slice(0, LARGO_CODIGO);
+  return c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
+};
+export const codigoValido = (v: string) => v.replace('-', '').length === LARGO_CODIGO;
+
 /** Montos en pesos: solo dígitos, sin puntos ni signos. */
 export const limpiarMonto = (v: string) => v.replace(/\D/g, '').replace(/^0+/, '').slice(0, 9);
 

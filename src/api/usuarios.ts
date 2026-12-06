@@ -51,8 +51,18 @@ export interface EditarUsuarioPayload {
 export const updateUsuario = (id: number, data: EditarUsuarioPayload) =>
   apiClient.patch<UsuarioCuenta>(`/usuarios/${id}/`, data).then(r => r.data);
 
+// Públicos (sin sesión). Paso 1: llega un código al correo; no cambia nada. Paso 2: con el código se elige la clave nueva.
 export const olvidePassword = (email: string) =>
   apiClient.post<{ detail: string }>('/usuarios/olvide_password/', { email }).then(r => r.data);
+
+export const restablecerPassword = (email: string, codigo: string, passwordNueva: string) =>
+  apiClient
+    .post<{ detail: string }>('/usuarios/restablecer_password/', {
+      email,
+      codigo: codigo.replace('-', ''),
+      password_nueva: passwordNueva,
+    })
+    .then(r => r.data);
 
 export const cambiarPassword = (passwordActual: string, passwordNueva: string) =>
   apiClient
