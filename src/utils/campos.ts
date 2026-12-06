@@ -168,6 +168,37 @@ export const telefonoValido = (v: string) => telefonoVacio(v) || /^\+569\d{8}$/.
 /** Lo que se manda al servidor: null si solo está el prefijo. */
 export const telefonoParaEnviar = (v: string) => (telefonoVacio(v) ? null : v);
 
+// ── Teléfono del pasajero: celular (+569) o fijo de Santiago (+562) ──────────
+// Los socios y usuarios siguen con celular: a ellos se les escribe por WhatsApp.
+export const PREFIJO_TELEFONO_PASAJERO = '+56';
+
+/**
+ * Lo que queda en el campo después de escribir o pegar: '+56', el primer dígito (9 celular, 2 fijo de
+ * Santiago) y hasta 8 dígitos más; o ''. Un primer dígito distinto de 9 y 2 no se deja escribir.
+ */
+export function limpiarTelefonoPasajero(escrito: string): string {
+  if (PREFIJO_TELEFONO_PASAJERO.startsWith(escrito)) return escrito === '' ? '' : PREFIJO_TELEFONO_PASAJERO;
+  const conPrefijo = escrito.startsWith(PREFIJO_TELEFONO_PASAJERO);
+  let resto = (conPrefijo ? escrito.slice(PREFIJO_TELEFONO_PASAJERO.length) : escrito).replace(/\D/g, '');
+  // Quien pega un número completo trae de nuevo el 56: ningún teléfono válido empieza con 5 tras el prefijo.
+  if (resto.length >= 11 && resto.startsWith('56')) resto = resto.slice(2);
+  if (!/^[29]/.test(resto)) resto = '';
+  return PREFIJO_TELEFONO_PASAJERO + resto.slice(0, 9);
+}
+
+/** Valor de partida de un campo con el teléfono guardado de un pasajero, aunque esté en un formato antiguo. */
+export function telefonoPasajeroInicial(guardado: string | null | undefined): string {
+  const digitos = (guardado ?? '').replace(/\D/g, '');
+  const coincide = /^(?:56)?([29]\d{8})$/.exec(digitos);
+  return coincide ? PREFIJO_TELEFONO_PASAJERO + coincide[1] : (guardado ?? '');
+}
+
+export const telefonoPasajeroVacio = (v: string) => v === '' || v === PREFIJO_TELEFONO_PASAJERO;
+export const telefonoPasajeroValido = (v: string) => telefonoPasajeroVacio(v) || /^\+56[29]\d{8}$/.test(v);
+/** Lo que se manda al servidor: null si solo está el prefijo. */
+export const telefonoPasajeroParaEnviar = (v: string) => (telefonoPasajeroVacio(v) ? null : v);
+export const ERROR_TELEFONO_PASAJERO = 'Escribe un celular (+569 y 8 dígitos) o un fijo de Santiago (+562 y 8 dígitos).';
+
 export const ERROR_RUT = 'RUT inválido: revisa el número y el dígito verificador.';
 export const ERROR_TELEFONO = 'El celular debe tener 8 dígitos después de +569.';
 

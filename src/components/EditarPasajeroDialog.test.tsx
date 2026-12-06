@@ -36,6 +36,28 @@ describe('EditarPasajeroDialog', () => {
     expect(editarPasajero).toHaveBeenCalledWith(7, { telefono: '+56900000000', direccion_frecuente: 'Calle Dos 20' });
   });
 
+  it('acepta un telefono fijo de Santiago y lo envia con +562', async () => {
+    render(<EditarPasajeroDialog pasajero={pasajero} onClose={() => {}} onGuardado={() => {}} />);
+
+    expect(campo(/Teléfono/).value).toBe('+56956781234');
+    fireEvent.change(campo(/Teléfono/), { target: { value: '+56 2 2123 4567' } });
+    expect(campo(/Teléfono/).value).toBe('+56221234567');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(editarPasajero).toHaveBeenCalledTimes(1));
+    expect(editarPasajero).toHaveBeenCalledWith(7, { telefono: '+56221234567', direccion_frecuente: 'Calle Uno 10' });
+  });
+
+  it('un telefono a medio escribir no se envia y explica las dos formas validas', () => {
+    render(<EditarPasajeroDialog pasajero={pasajero} onClose={() => {}} onGuardado={() => {}} />);
+
+    fireEvent.change(campo(/Teléfono/), { target: { value: '+562212' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(editarPasajero).not.toHaveBeenCalled();
+    expect(screen.getAllByText(/fijo de Santiago \(\+562/).length).toBeGreaterThan(0);
+  });
+
   it('en Clientes (permitirNombre) deja cambiar y envia todos los datos', async () => {
     render(<EditarPasajeroDialog pasajero={pasajero} onClose={() => {}} onGuardado={() => {}} permitirNombre />);
 

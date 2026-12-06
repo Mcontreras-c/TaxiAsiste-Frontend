@@ -29,8 +29,8 @@ import EditarPasajeroDialog from '../components/EditarPasajeroDialog';
 import SeccionFlotante from '../components/SeccionFlotante';
 import { CampoRut, CampoTelefono } from '../components/campos';
 import {
-  ERROR_RUT, ERROR_TELEFONO, limpiarDireccion, limpiarNombre, limpiarRut, limpiarTexto,
-  nombreValido, rutValido, telefonoInicial, telefonoParaEnviar, telefonoValido,
+  ERROR_RUT, ERROR_TELEFONO_PASAJERO, limpiarDireccion, limpiarNombre, limpiarRut, limpiarTexto,
+  nombreValido, rutValido, telefonoPasajeroInicial, telefonoPasajeroParaEnviar, telefonoPasajeroValido,
 } from '../utils/campos';
 import { detalleDeError } from '../utils/errores';
 import { useNovedad } from '../hooks/useNovedad';
@@ -428,7 +428,7 @@ export default function SolicitudesCentralPage() {
         setPasajeroEncontrado(exacto);
         setForm(f => ({
           ...f, pasajero_id: exacto.id_pasajero, nombre: exacto.nombre, apellido: exacto.apellido,
-          telefono: telefonoInicial(exacto.telefono),
+          telefono: telefonoPasajeroInicial(exacto.telefono),
         }));
       } else {
         // Solo se vacia lo que se habia autocompletado: la respuesta puede llegar cuando ya se
@@ -491,20 +491,22 @@ export default function SolicitudesCentralPage() {
       }
     }
     // El telefono solo se envia cuando el pasajero todavia no tiene uno.
-    if (form.rut && !pasajeroEncontrado?.telefono && !telefonoValido(form.telefono)) { setFormError(ERROR_TELEFONO); return; }
+    if (form.rut && !pasajeroEncontrado?.telefono && !telefonoPasajeroValido(form.telefono)) {
+      setFormError(ERROR_TELEFONO_PASAJERO); return;
+    }
     setSaving(true); setFormError(null);
     try {
       let pasajeroId = form.pasajero_id;
       if (!pasajeroId && form.rut) {
         const nuevo = await createPasajero({
           rut: form.rut, nombre: form.nombre, apellido: form.apellido,
-          telefono: telefonoParaEnviar(form.telefono),
+          telefono: telefonoPasajeroParaEnviar(form.telefono),
         });
         pasajeroId = nuevo.id_pasajero;
         // Queda elegido: si el registro de la carrera se rechaza, al reintentar no se crea dos veces.
         setPasajeroEncontrado(nuevo);
         setForm(f => ({ ...f, pasajero_id: nuevo.id_pasajero }));
-      } else if (pasajeroId && !pasajeroEncontrado?.telefono && telefonoParaEnviar(form.telefono)) {
+      } else if (pasajeroId && !pasajeroEncontrado?.telefono && telefonoPasajeroParaEnviar(form.telefono)) {
         // El pasajero ya existia pero no tenia telefono registrado -- lo completamos.
         await actualizarTelefonoPasajero(pasajeroId, form.telefono);
       }
@@ -863,7 +865,7 @@ export default function SolicitudesCentralPage() {
         onGuardado={p => {
           // El formulario de la solicitud toma los datos corregidos al tiro.
           setPasajeroEncontrado(p);
-          setForm(f => ({ ...f, nombre: p.nombre, apellido: p.apellido, telefono: p.telefono ?? '' }));
+          setForm(f => ({ ...f, nombre: p.nombre, apellido: p.apellido, telefono: telefonoPasajeroInicial(p.telefono) }));
           setEditandoPasajero(null);
         }}
       />
@@ -965,7 +967,7 @@ export default function SolicitudesCentralPage() {
                 />
               </Box>
               <CampoTelefono
-                fullWidth size="small" label="Teléfono de contacto" sx={{ mt: 1.25 }}
+                fullWidth permiteFijo size="small" label="Teléfono de contacto" sx={{ mt: 1.25 }}
                 value={form.telefono}
                 disabled={!!pasajeroEncontrado?.telefono}
                 onChange={telefono => setForm(f => ({ ...f, telefono }))}

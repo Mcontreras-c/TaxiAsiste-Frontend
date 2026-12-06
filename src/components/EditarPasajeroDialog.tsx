@@ -9,8 +9,8 @@ import type { Pasajero } from '../types';
 import { colors } from '../theme';
 import { CampoTelefono } from './campos';
 import {
-  ERROR_TELEFONO, formatearRut, limpiarDireccion, limpiarNombre, nombreValido, telefonoInicial,
-  telefonoParaEnviar, telefonoValido,
+  ERROR_TELEFONO_PASAJERO, formatearRut, limpiarDireccion, limpiarNombre, nombreValido, telefonoPasajeroInicial,
+  telefonoPasajeroParaEnviar, telefonoPasajeroValido,
 } from '../utils/campos';
 
 interface Props {
@@ -43,7 +43,7 @@ export default function EditarPasajeroDialog({ pasajero, onClose, onGuardado, pe
 function Formulario({ pasajero, onClose, onGuardado, permitirNombre }: Omit<Props, 'pasajero' | 'permitirNombre'> & { pasajero: Pasajero; permitirNombre: boolean }) {
   const [form, setForm] = useState({
     nombre: pasajero.nombre, apellido: pasajero.apellido,
-    telefono: telefonoInicial(pasajero.telefono), direccion_frecuente: pasajero.direccion_frecuente ?? '',
+    telefono: telefonoPasajeroInicial(pasajero.telefono), direccion_frecuente: pasajero.direccion_frecuente ?? '',
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,13 +54,15 @@ function Formulario({ pasajero, onClose, onGuardado, permitirNombre }: Omit<Prop
       || (form.apellido !== pasajero.apellido && !nombreValido(form.apellido)))) {
       setError('Nombre y apellido deben tener al menos 2 letras.'); return;
     }
-    if (form.telefono !== telefonoInicial(pasajero.telefono) && !telefonoValido(form.telefono)) { setError(ERROR_TELEFONO); return; }
+    if (form.telefono !== telefonoPasajeroInicial(pasajero.telefono) && !telefonoPasajeroValido(form.telefono)) {
+      setError(ERROR_TELEFONO_PASAJERO); return;
+    }
     setSaving(true); setError(null);
     try {
       const actualizado = await editarPasajero(pasajero.id_pasajero, {
         // Sin permiso, el nombre ni siquiera se envia.
         ...(permitirNombre ? { nombre: form.nombre.trim(), apellido: form.apellido.trim() } : {}),
-        telefono: telefonoParaEnviar(form.telefono), direccion_frecuente: form.direccion_frecuente.trim() || null,
+        telefono: telefonoPasajeroParaEnviar(form.telefono), direccion_frecuente: form.direccion_frecuente.trim() || null,
       });
       onGuardado(actualizado);
     } catch (err) {
@@ -91,7 +93,7 @@ function Formulario({ pasajero, onClose, onGuardado, permitirNombre }: Omit<Prop
               onChange={e => setForm(f => ({ ...f, apellido: limpiarNombre(e.target.value) }))} />
           </Box>
         )}
-        <CampoTelefono size="small" fullWidth label="Teléfono de contacto" value={form.telefono}
+        <CampoTelefono size="small" fullWidth permiteFijo label="Teléfono de contacto" value={form.telefono}
           onChange={telefono => setForm(f => ({ ...f, telefono }))} />
         <TextField size="small" fullWidth label="Domicilio habitual (opcional)" value={form.direccion_frecuente}
           onChange={e => setForm(f => ({ ...f, direccion_frecuente: limpiarDireccion(e.target.value) }))} />

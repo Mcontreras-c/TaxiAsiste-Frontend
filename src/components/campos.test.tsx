@@ -39,6 +39,49 @@ describe('CampoRut', () => {
   });
 });
 
+// Teléfono de un pasajero: celular (+569) o fijo de Santiago (+562).
+const CampoTelefonoPasajero = (props: React.ComponentProps<typeof CampoRut>) => <CampoTelefono {...props} permiteFijo />;
+
+describe('CampoTelefono de un pasajero (permiteFijo)', () => {
+  it('parte con +56 y deja escribir un fijo de Santiago o un celular', () => {
+    render(<Prueba Campo={CampoTelefonoPasajero} />);
+    expect(campo().value).toBe('+56');
+    escribir('+5622123');
+    expect(campo().value).toBe('+5622123');
+    escribir('+569876');
+    expect(campo().value).toBe('+569876');
+    expect(enviado).toBe('+569876');
+  });
+
+  it('no deja escribir otro primer dígito', () => {
+    render(<Prueba Campo={CampoTelefonoPasajero} />);
+    escribir('+563');
+    expect(campo().value).toBe('+56');
+    escribir('+560');
+    expect(campo().value).toBe('+56');
+  });
+
+  it('limita a 8 dígitos después del 2 o del 9 y limpia lo pegado', () => {
+    render(<Prueba Campo={CampoTelefonoPasajero} />);
+    escribir('+562212345678899');
+    expect(campo().value).toBe('+56221234567');
+    escribir('+56 9 8765 4321');
+    expect(campo().value).toBe('+56987654321');
+    expect(enviado).toBe('+56987654321');
+  });
+
+  it('avisa de las dos formas válidas si el número quedó incompleto', () => {
+    render(<Prueba Campo={CampoTelefonoPasajero} inicial="+562212" />);
+    expect(screen.getByText(/celular \(\+569/)).toBeTruthy();
+    expect(screen.getByText(/fijo de Santiago \(\+562/)).toBeTruthy();
+  });
+
+  it('un número completo no muestra aviso', () => {
+    render(<Prueba Campo={CampoTelefonoPasajero} inicial="+56221234567" />);
+    expect(screen.queryByText(/fijo de Santiago/)).toBeNull();
+  });
+});
+
 describe('CampoTelefono', () => {
   it('parte con +569 y solo agrega números', () => {
     render(<Prueba Campo={CampoTelefono} />);
