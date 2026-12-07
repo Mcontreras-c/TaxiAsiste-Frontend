@@ -12,7 +12,10 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          # Version fija, no "lts/*": al pasar "lts/*" a Node 26 (CI con 26.13.1), el localStorage experimental
+          # de Node choca con el de jsdom: las pruebas fallan con "localStorage undefined" y un worker se queda sin memoria.
+          # Subir de version a proposito, probando las pruebas antes.
+          node-version: 24
           cache: npm
 
       - run: npm ci
