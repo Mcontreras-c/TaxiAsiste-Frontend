@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
   Box, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText,
-  Avatar, Typography, AppBar, Toolbar, Divider, Breadcrumbs, Link as MLink, Chip,
+  Avatar, Typography, AppBar, Toolbar, Divider, Breadcrumbs, Link as MLink, Chip, useMediaQuery,
 } from '@mui/material';
 import { LogOut, Menu, PanelLeftClose, ChevronRight, WifiOff, User, Bell, KeyRound, Smartphone } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
@@ -32,8 +32,18 @@ const DRAWER_CLOSED = 72;
 
 const MINUTOS_INACTIVIDAD = 15;
 
+// Teléfono y tablet vertical: el menú se abre encima del contenido.
+const ANGOSTA = '(max-width:899.95px)';
+// Notebook chico o proyector: el menú parte recogido para dejar espacio.
+const MEDIANA = '(max-width:1199.95px)';
+
 export default function Layout() {
-  const [open, setOpen] = useState(true);
+  const esAngosta = useMediaQuery(ANGOSTA, { noSsr: true });
+  const [open, setOpen] = useState(() => !window.matchMedia?.(MEDIANA).matches);
+  const [menuMovil, setMenuMovil] = useState(false);
+  // En pantalla angosta el menú siempre se muestra completo cuando está abierto.
+  const expandido = esAngosta || open;
+  const cerrarMenuMovil = () => setMenuMovil(false);
   const [cambiarPassOpen, setCambiarPassOpen] = useState(false);
   const [perfilOpen, setPerfilOpen] = useState(false);
   const { usuario, logout } = useAuthStore();
@@ -80,14 +90,16 @@ export default function Layout() {
     ? usuario.username.slice(0, 2).toUpperCase()
     : '??';
 
-  const drawerWidth = open ? DRAWER_OPEN : DRAWER_CLOSED;
+  const drawerWidth = expandido ? DRAWER_OPEN : DRAWER_CLOSED;
 
   return (
-    <Box sx={{ display: 'flex', height: '100vh', bgcolor: 'transparent' }}>
+    <Box sx={{ display: 'flex', height: '100dvh', bgcolor: 'transparent' }}>
       <Drawer
-        variant="permanent"
+        variant={esAngosta ? 'temporary' : 'permanent'}
+        open={esAngosta ? menuMovil : true}
+        onClose={cerrarMenuMovil}
         sx={{
-          width: drawerWidth,
+          width: esAngosta ? 0 : drawerWidth,
           flexShrink: 0,
           whiteSpace: 'nowrap',
           transition: 'width .25s ease',
@@ -104,12 +116,16 @@ export default function Layout() {
           },
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 2.5, borderBottom: `1px solid ${colors.bordeVidrio}` }}>
-          {open ? (
+        <Box sx={{
+          display: 'flex', flexDirection: expandido ? 'row' : 'column', alignItems: 'center',
+          gap: expandido ? 1.5 : 1, px: expandido ? 2 : 0, py: expandido ? 2.5 : 1.5,
+          borderBottom: `1px solid ${colors.bordeVidrio}`,
+        }}>
+          {expandido ? (
             <Box component="img" src={logo} alt="TaxiAsiste" sx={{ height: 44, width: 'auto', maxWidth: 150, objectFit: 'contain', borderRadius: '12px', bgcolor: '#fff', p: '4px 10px', boxShadow: '0 4px 16px rgba(0,0,0,.3)' }} />
           ) : (
             <Box sx={{
-              width: 34, height: 34, mx: 'auto', borderRadius: 2,
+              width: 34, height: 34, flexShrink: 0, borderRadius: 2,
               background: `linear-gradient(135deg, ${colors.accent300}, ${colors.accent600})`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
@@ -117,17 +133,19 @@ export default function Layout() {
             </Box>
           )}
           <IconButton
-            onClick={() => setOpen(!open)}
+            onClick={() => (esAngosta ? cerrarMenuMovil() : setOpen(!open))}
             size="small"
-            sx={{ ml: 'auto', color: 'rgba(255,255,255,.6)', '&:hover': { bgcolor: 'rgba(255,255,255,.1)', color: '#fff' } }}
+            aria-label={expandido ? 'Cerrar menú' : 'Abrir menú'}
+            title={expandido ? 'Cerrar menú' : 'Abrir menú'}
+            sx={{ ml: expandido ? 'auto' : 0, color: 'rgba(255,255,255,.6)', '&:hover': { bgcolor: 'rgba(255,255,255,.1)', color: '#fff' } }}
           >
-            {open ? <PanelLeftClose size={16} /> : <Menu size={16} />}
+            {expandido ? <PanelLeftClose size={16} /> : <Menu size={16} />}
           </IconButton>
         </Box>
 
         <Box sx={{ flex: 1, overflowY: 'auto' }}>
           <List sx={{ py: 2, px: 1.25 }}>
-            {open && (
+            {expandido && (
               <Typography sx={{ px: 1.5, mb: 1, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,.45)' }}>
                 Menú
               </Typography>
@@ -139,7 +157,8 @@ export default function Layout() {
                   key={to}
                   component={NavLink}
                   to={to}
-                  title={!open ? label : undefined}
+                  onClick={cerrarMenuMovil}
+                  title={!expandido ? label : undefined}
                   sx={{
                     borderRadius: 2.5,
                     mb: 0.5,
@@ -158,16 +177,16 @@ export default function Layout() {
                     } : undefined,
                   }}
                 >
-                  <ListItemIcon sx={{ minWidth: 0, mr: open ? 1.5 : 'auto', color: 'inherit', justifyContent: 'center' }}>
+                  <ListItemIcon sx={{ minWidth: 0, mr: expandido ? 1.5 : 'auto', color: 'inherit', justifyContent: 'center' }}>
                     <Icon size={19} />
                   </ListItemIcon>
-                  {open && <ListItemText slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } } }}>{label}</ListItemText>}
+                  {expandido && <ListItemText slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } } }}>{label}</ListItemText>}
                 </ListItemButton>
               );
             })}
           </List>
 
-          {esConductor && open && (
+          {esConductor && expandido && (
             <Box sx={{ px: 1.5, pb: 1 }}>
               <Box sx={{
                 display: 'flex', alignItems: 'center', gap: 1.25, p: 1.5, borderRadius: 3,
@@ -201,23 +220,26 @@ export default function Layout() {
               href={linkApp}
               target="_blank"
               rel="noopener noreferrer"
-              title={!open ? 'Descargar app' : undefined}
+              title={!expandido ? 'Descargar app' : undefined}
               sx={{
                 borderRadius: 2.5, py: 1.1, color: 'rgba(255,255,255,.78)',
                 bgcolor: 'rgba(255,255,255,.08)',
                 '&:hover': { bgcolor: 'rgba(255,255,255,.16)', color: '#fff' },
               }}
             >
-              <ListItemIcon sx={{ minWidth: 0, mr: open ? 1.5 : 'auto', color: 'inherit', justifyContent: 'center' }}>
+              <ListItemIcon sx={{ minWidth: 0, mr: expandido ? 1.5 : 'auto', color: 'inherit', justifyContent: 'center' }}>
                 <Smartphone size={19} />
               </ListItemIcon>
-              {open && <ListItemText slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } } }}>Descargar app</ListItemText>}
+              {expandido && <ListItemText slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } } }}>Descargar app</ListItemText>}
             </ListItemButton>
           </Box>
         )}
 
         <Divider sx={{ borderColor: colors.bordeVidrio }} />
-        <Box sx={{ p: 1.5, display: 'flex', alignItems: 'center', gap: 1.25 }}>
+        <Box sx={{
+          display: 'flex', flexDirection: expandido ? 'row' : 'column', alignItems: 'center',
+          gap: expandido ? 1.25 : 0.75, px: expandido ? 1.5 : 0, py: 1.5,
+        }}>
           <Avatar
             onClick={() => setPerfilOpen(true)} title="Mi perfil"
             sx={{
@@ -226,7 +248,7 @@ export default function Layout() {
             }}>
             {initials}
           </Avatar>
-          {open && (
+          {expandido && (
             <Box
               onClick={() => setPerfilOpen(true)} title="Mi perfil"
               sx={{ flex: 1, minWidth: 0, cursor: 'pointer', '&:hover p:first-of-type': { textDecoration: 'underline' } }}
@@ -239,10 +261,10 @@ export default function Layout() {
               </Typography>
             </Box>
           )}
-          <IconButton onClick={() => setCambiarPassOpen(true)} size="small" title="Cambiar contraseña" sx={{ color: 'rgba(255,255,255,.55)', '&:hover': { color: '#fff', bgcolor: 'rgba(255,255,255,.1)' } }}>
+          <IconButton onClick={() => setCambiarPassOpen(true)} size="small" title="Cambiar contraseña" aria-label="Cambiar contraseña" sx={{ color: 'rgba(255,255,255,.55)', '&:hover': { color: '#fff', bgcolor: 'rgba(255,255,255,.1)' } }}>
             <KeyRound size={16} />
           </IconButton>
-          <IconButton onClick={handleLogout} size="small" sx={{ color: 'rgba(255,255,255,.55)', '&:hover': { color: '#ff8a8a', bgcolor: 'rgba(255,255,255,.1)' } }}>
+          <IconButton onClick={handleLogout} size="small" title="Cerrar sesión" aria-label="Cerrar sesión" sx={{ color: 'rgba(255,255,255,.55)', '&:hover': { color: '#ff8a8a', bgcolor: 'rgba(255,255,255,.1)' } }}>
             <LogOut size={16} />
           </IconButton>
         </Box>
@@ -252,7 +274,7 @@ export default function Layout() {
       <ConfirmarPasswordDialog />
       <PerfilDialog open={perfilOpen} onClose={() => setPerfilOpen(false)} onCambiarClave={() => setCambiarPassOpen(true)} />
 
-      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <AppBar
           position="static"
           elevation={0}
@@ -265,6 +287,14 @@ export default function Layout() {
           }}
         >
           <Toolbar variant="dense" sx={{ minHeight: 56 }}>
+            {esAngosta && (
+              <IconButton
+                onClick={() => setMenuMovil(true)} aria-label="Abrir menú" edge="start"
+                sx={{ mr: 1, color: 'text.primary' }}
+              >
+                <Menu size={20} />
+              </IconButton>
+            )}
             <Breadcrumbs separator={<ChevronRight size={14} color="rgba(255,255,255,.35)" />}>
               <MLink underline="none" sx={{ fontSize: 14, color: 'text.secondary' }}>TaxiAsiste</MLink>
               <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{currentPage?.label ?? 'Inicio'}</Typography>
@@ -290,7 +320,7 @@ export default function Layout() {
           </Toolbar>
         </AppBar>
 
-        <Box sx={{ flex: 1, overflowY: 'auto', p: location.pathname === '/solicitudes' ? 0 : { xs: 3, lg: 4 } }}>
+        <Box sx={{ flex: 1, overflowY: 'auto', p: location.pathname === '/solicitudes' ? 0 : { xs: 1.5, sm: 3, lg: 4 } }}>
           <Outlet />
         </Box>
       </Box>

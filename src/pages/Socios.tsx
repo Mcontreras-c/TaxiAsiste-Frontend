@@ -27,6 +27,7 @@ import {
   nombreValido, patenteValida, rutValido, telefonoInicial, telefonoParaEnviar, telefonoValido,
 } from '../utils/campos';
 import { detalleDeError } from '../utils/errores';
+import { formatoDia } from '../utils/formatoFecha';
 
 const ESTADO_STYLE: Record<string, { bg: string; fg: string }> = {
   ACTIVO:    { bg: 'rgba(52,211,153,.14)', fg: '#34d399' },
@@ -270,6 +271,12 @@ function TarjetaVehiculo({
   );
 }
 
+// La lista de socios es una tabla de 8 columnas solo cuando le queda ancho de sobra; con menos
+// (telefono, tableta o ventana chica con el menu abierto) cada socio se muestra como tarjeta. Se mide
+// el ancho de la lista (container query) y no el de la ventana, porque el menu lateral lo cambia.
+const TABLA = '@container (min-width: 1020px)';
+const COLUMNAS_TABLA = '28px minmax(0,2fr) minmax(118px,1fr) minmax(0,1.3fr) 96px 80px 160px 215px';
+
 export default function SociosPage() {
   const navigate = useNavigate();
   const { usuario } = useAuthStore();
@@ -377,7 +384,7 @@ export default function SociosPage() {
           telefono: s.telefono ?? '—',
           direccion: s.direccion ?? '—',
           estado: s.estado_socio,
-          ingreso: new Date(s.fecha_ingreso).toLocaleDateString('es-CL'),
+          ingreso: formatoDia(s.fecha_ingreso),
           cuotas: s.cuotas_vencidas ?? 0,
           patente: m?.patente ?? '—',
           vehiculo: m ? [m.marca, m.modelo].filter(Boolean).join(' ') : '—',
@@ -482,7 +489,7 @@ export default function SociosPage() {
         </Box>
       </Box>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: { xs: 1, sm: 2 }, '& .MuiCardContent-root': { px: { xs: 1, sm: 2 } } }}>
         <Card sx={{ borderRadius: 3 }}><CardContent sx={{ textAlign: 'center' }}>
           <Typography sx={{ fontSize: 22, fontWeight: 700, fontFamily: 'Roboto Mono, monospace' }}>{activos.length}</Typography>
           <Typography sx={{ fontSize: 11.5, color: 'text.secondary', mt: 0.5 }}>Total socios</Typography>
@@ -526,7 +533,7 @@ export default function SociosPage() {
           <CircularProgress size={22} sx={{ mr: 1.5 }} /> Cargando...
         </Box>
       ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, containerType: 'inline-size' }}>
           {filtered.length === 0 ? (
             <Box sx={{
               textAlign: 'center', color: 'text.secondary', py: 6,
@@ -537,9 +544,9 @@ export default function SociosPage() {
           ) : (
             <>
               <Box sx={{
-                display: { xs: 'none', md: 'grid' },
-                gridTemplateColumns: '28px 2fr 1.3fr 1.6fr 110px 100px 170px 220px',
-                gap: 1.5, px: 2.5, pb: 0.5,
+                display: 'none', gridTemplateColumns: COLUMNAS_TABLA,
+                columnGap: 1.25, px: 2, pb: 0.5,
+                [TABLA]: { display: 'grid' },
               }}>
                 {['', 'Socio', 'Teléfono', 'Dirección', 'Estado', 'Ingreso', 'Cuotas', ''].map((h, i) => (
                   <Typography key={i} sx={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.4, color: 'text.secondary' }}>
@@ -555,27 +562,26 @@ export default function SociosPage() {
                     <Box
                       onClick={() => setExpandido(abierto ? null : s.id_socio)}
                       sx={{
-                        display: 'grid',
-                        gridTemplateColumns: { xs: '28px 1fr 40px', md: '28px 2fr 1.3fr 1.6fr 110px 100px 170px 220px' },
-                        alignItems: 'center', gap: 1.5,
+                        display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 1,
+                        [TABLA]: { display: 'grid', gridTemplateColumns: COLUMNAS_TABLA, columnGap: 1.25 },
                         bgcolor: 'background.paper',
                         border: '1px solid', borderColor: abierto ? colors.accent500 : 'divider',
                         borderRadius: abierto ? '16px 16px 0 0' : 4,
-                        px: 2.5, py: 1.75, cursor: 'pointer',
+                        px: 2, py: 1.75, cursor: 'pointer',
                         boxShadow: abierto ? '0 4px 14px rgba(245,166,35,.12)' : '0 1px 2px rgba(20,17,11,.04)',
                         transition: 'box-shadow .15s ease, border-color .15s ease',
                         '&:hover': { boxShadow: '0 4px 14px rgba(20,17,11,.08)' },
                       }}
                     >
                       <Box sx={{
-                        width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        width: 24, height: 24, flexShrink: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
                         bgcolor: abierto ? colors.accent500 : 'rgba(255,255,255,.07)', color: abierto ? colors.ink : 'rgba(255,255,255,.55)',
                         transition: 'background-color .15s ease',
                       }}>
                         {abierto ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                       </Box>
 
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: '1 1 calc(100% - 40px)' }}>
                         <InitialsAvatar nombre={s.nombre_completo} size={38} />
                         <Box sx={{ minWidth: 0 }}>
                           <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{s.nombre_completo}</Typography>
@@ -583,11 +589,11 @@ export default function SociosPage() {
                         </Box>
                       </Box>
 
-                      <Typography sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 0.5, fontSize: 13, color: 'text.secondary' }}>
+                      <Typography sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: 13, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                         {s.telefono ? (<><Phone size={12} color="rgba(255,255,255,.55)" /> {s.telefono}</>) : '—'}
                       </Typography>
 
-                      <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 0.5, overflow: 'hidden' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, overflow: 'hidden', minWidth: 0, maxWidth: '100%' }}>
                         {s.direccion ? (
                           <>
                             <MapPin size={12} color="rgba(255,255,255,.55)" style={{ flexShrink: 0 }} />
@@ -598,18 +604,19 @@ export default function SociosPage() {
                         ) : <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>—</Typography>}
                       </Box>
 
-                      <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+                      <Box>
                         <Chip
                           label={s.estado_socio} size="small"
                           sx={{ bgcolor: ESTADO_STYLE[s.estado_socio]?.bg, color: ESTADO_STYLE[s.estado_socio]?.fg, fontWeight: 700, fontSize: 10.5 }}
                         />
                       </Box>
 
-                      <Typography sx={{ display: { xs: 'none', md: 'block' }, fontSize: 12, color: 'rgba(255,255,255,.55)' }}>
-                        {new Date(s.fecha_ingreso).toLocaleDateString('es-CL')}
+                      <Typography sx={{ fontSize: 12, color: 'rgba(255,255,255,.55)', whiteSpace: 'nowrap' }}>
+                        <Box component="span" sx={{ [TABLA]: { display: 'none' } }}>Desde </Box>
+                        {formatoDia(s.fecha_ingreso)}
                       </Typography>
 
-                      <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+                      <Box>
                         {(s.cuotas_vencidas ?? 0) > 0 ? (
                           <Chip
                             icon={<AlertTriangle size={12} />}
@@ -625,7 +632,7 @@ export default function SociosPage() {
                         )}
                       </Box>
 
-                      <Box sx={{ display: 'flex', gap: 0.75 }}>
+                      <Box sx={{ display: 'flex', gap: 0.75, width: '100%', justifyContent: 'flex-end', [TABLA]: { justifyContent: 'flex-start' } }}>
                         {s.estado_socio === 'INACTIVO' ? (
                           puedeEditar && (
                             <Button

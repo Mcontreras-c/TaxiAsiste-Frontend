@@ -6,6 +6,7 @@ import {
 import { DollarSign, RefreshCw, TrendingUp, TrendingDown, Wallet, Info, Landmark, ChevronLeft, ChevronRight, BookOpen, Download } from 'lucide-react';
 import { getMovimientos, getBalance, getResumenMensual, type TesoreriaMovimiento, type Balance, type ResumenMensual } from '../api/tesoreria';
 import { exportarAExcel } from '../utils/exportarExcel';
+import { conInicialMayuscula, formatoDia } from '../utils/formatoFecha';
 
 const TIPO_STYLE = {
   INGRESO: { bg: 'rgba(52,211,153,.14)', fg: '#34d399' },
@@ -25,9 +26,9 @@ function ResumenCard({
   return (
     <Card sx={{ borderRadius: 999, boxShadow: 'none', border: '1px solid', borderColor: 'divider' }}>
       <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, py: '14px !important', px: '20px !important' }}>
-        <Box sx={{ p: 1.5, borderRadius: '50%', bgcolor: tone.bg, color: tone.fg, display: 'flex' }}>{icon}</Box>
+        <Box sx={{ p: 1.5, borderRadius: '50%', bgcolor: tone.bg, color: tone.fg, display: 'flex', flexShrink: 0 }}>{icon}</Box>
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontSize: 12, color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</Typography>
+          <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.35 }}>{label}</Typography>
           <Typography sx={{ fontSize: 20, fontWeight: 700, color: tone.fg, fontFamily: 'Roboto Mono, monospace' }}>{value}</Typography>
         </Box>
       </CardContent>
@@ -91,7 +92,7 @@ export default function TesoreriaAdmin() {
         { header: 'Monto', key: 'monto', width: 14 },
       ],
       filas: movimientos.map(m => ({
-        fecha: new Date(m.fecha).toLocaleDateString('es-CL'),
+        fecha: formatoDia(m.fecha),
         tipo: m.tipo,
         categoria: CATEGORIA_LABEL[m.categoria] ?? m.categoria,
         descripcion: m.descripcion,
@@ -103,8 +104,8 @@ export default function TesoreriaAdmin() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
           <DollarSign size={22} color="rgba(255,255,255,.92)" />
           <Typography variant="h1" sx={{ fontSize: 24, fontWeight: 700, color: '#ffffff' }}>Tesorería</Typography>
           <Chip label="Solo consulta" size="small" sx={{ bgcolor: 'rgba(96,165,250,.14)', color: '#60a5fa', fontWeight: 700 }} />
@@ -126,7 +127,7 @@ export default function TesoreriaAdmin() {
       {error && <Alert severity="error" onClose={load}>{error}</Alert>}
 
       {balance && (
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: { xs: 1.25, sm: 2 } }}>
           <ResumenCard icon={<TrendingUp size={19} />} tone={{ bg: 'rgba(52,211,153,.14)', fg: '#34d399' }} label="Ingresos" value={`$${balance.ingresos.toLocaleString('es-CL')}`} />
           <ResumenCard icon={<TrendingDown size={19} />} tone={{ bg: 'rgba(248,113,113,.14)', fg: '#f87171' }} label="Egresos" value={`$${balance.egresos.toLocaleString('es-CL')}`} />
           <ResumenCard
@@ -142,12 +143,12 @@ export default function TesoreriaAdmin() {
           <Card sx={{ borderRadius: 999, boxShadow: 'none', border: '1px solid', borderColor: 'divider' }}>
             <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: '8px !important' }}>
               <IconButton size="small" onClick={() => setMes(prevMes(mes))}><ChevronLeft size={17} /></IconButton>
-              <Typography sx={{ fontWeight: 700, fontSize: 14, textTransform: 'capitalize' }}>Resumen de caja — {mesLabel(mes)}</Typography>
+              <Typography sx={{ fontWeight: 700, fontSize: 14, textAlign: 'center' }}>Resumen de caja — {conInicialMayuscula(mesLabel(mes))}</Typography>
               <IconButton size="small" onClick={() => setMes(nextMes(mes))}><ChevronRight size={17} /></IconButton>
             </CardContent>
           </Card>
           {resumenMes && (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,1fr)', md: 'repeat(4,1fr)' }, gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2,1fr)', lg: 'repeat(4,1fr)' }, gap: { xs: 1.25, sm: 2 } }}>
               <ResumenCard icon={<Landmark size={19} />} tone={{ bg: 'rgba(255,255,255,.07)', fg: 'rgba(255,255,255,.70)' }} label="Caja mes anterior" value={`$${resumenMes.caja_anterior.toLocaleString('es-CL')}`} />
               <ResumenCard icon={<TrendingUp size={19} />} tone={{ bg: 'rgba(52,211,153,.14)', fg: '#34d399' }} label="Ganancias del mes" value={`$${resumenMes.ingresos_mes.toLocaleString('es-CL')}`} />
               <ResumenCard icon={<TrendingDown size={19} />} tone={{ bg: 'rgba(248,113,113,.14)', fg: '#f87171' }} label="Gastos del mes" value={`$${resumenMes.egresos_mes.toLocaleString('es-CL')}`} />
@@ -192,12 +193,12 @@ export default function TesoreriaAdmin() {
                   </TableRow>
                 ) : movimientos.map(m => (
                   <TableRow key={m.id_movimiento} hover>
-                    <TableCell sx={{ fontSize: 12, color: 'text.secondary' }}>{new Date(m.fecha).toLocaleDateString('es-CL')}</TableCell>
+                    <TableCell sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>{formatoDia(m.fecha)}</TableCell>
                     <TableCell>
                       <Chip label={m.tipo} size="small" sx={{ bgcolor: TIPO_STYLE[m.tipo].bg, color: TIPO_STYLE[m.tipo].fg, fontWeight: 700, fontSize: 10.5 }} />
                     </TableCell>
                     <TableCell sx={{ fontSize: 13, color: 'text.secondary' }}>{CATEGORIA_LABEL[m.categoria]}</TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{m.descripcion}</TableCell>
+                    <TableCell sx={{ fontSize: 13, minWidth: 220 }}>{m.descripcion}</TableCell>
                     <TableCell sx={{ fontSize: 13, color: 'text.secondary' }}>{m.usuario_nombre ?? '—'}</TableCell>
                     <TableCell sx={{ fontSize: 13, fontWeight: 700, fontFamily: 'Roboto Mono, monospace', color: m.tipo === 'INGRESO' ? '#34d399' : '#f87171' }}>
                       {m.tipo === 'EGRESO' ? '-' : '+'}${Number(m.monto).toLocaleString('es-CL')}

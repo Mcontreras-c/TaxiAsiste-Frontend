@@ -7,7 +7,7 @@ import { Car, RefreshCw, CheckCircle, XCircle, Clock, PhoneCall, BarChart3, MapP
 import { getPerfilConductor, type PerfilConductor } from '../api/conductor';
 import { colors } from '../theme';
 
-import { formatoHora } from '../utils/formatoFecha';
+import { conInicialMayuscula, formatoDia, formatoHora } from '../utils/formatoFecha';
 const ESTADO_STYLE: Record<string, { bg: string; fg: string }> = {
   PENDIENTE:  { bg: 'rgba(251,146,60,.14)', fg: '#fb923c' },
   ASIGNADO:   { bg: 'rgba(96,165,250,.14)', fg: '#60a5fa' },
@@ -75,8 +75,8 @@ export default function ConductorPage() {
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Box>
           <Typography variant="h1" sx={{ fontSize: 24, fontWeight: 700, color: '#ffffff' }}>Hola, {socio.nombre} 👋</Typography>
-          <Typography sx={{ fontSize: 12.5, color: 'text.secondary', textTransform: 'capitalize' }}>
-            {new Date(fecha).toLocaleDateString('es-CL', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+          <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>
+            {conInicialMayuscula(formatoDia(fecha, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }))}
           </Typography>
         </Box>
         <IconButton onClick={load} sx={{ color: 'text.secondary' }}><RefreshCw size={16} /></IconButton>
@@ -218,7 +218,7 @@ export default function ConductorPage() {
                   <TableRow key={c.id_cuota} hover>
                     <TableCell sx={{ fontSize: 13 }}>{c.periodo}</TableCell>
                     <TableCell sx={{ fontSize: 13, fontWeight: 700, fontFamily: 'Roboto Mono, monospace' }}>${Number(c.monto).toLocaleString('es-CL')}</TableCell>
-                    <TableCell sx={{ fontSize: 13, color: 'text.secondary' }}>{new Date(c.fecha_vencimiento).toLocaleDateString('es-CL')}</TableCell>
+                    <TableCell sx={{ fontSize: 13, color: 'text.secondary' }}>{formatoDia(c.fecha_vencimiento)}</TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                         {CUOTA_ICON[c.estado_pago]}

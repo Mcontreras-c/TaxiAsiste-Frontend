@@ -8,6 +8,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContaine
 import { getDashboard, getSolicitudesPorEstado } from '../api/reportes';
 import type { Dashboard, SolicitudPorEstado } from '../types';
 import { colors } from '../theme';
+import { conInicialMayuscula, formatoDia } from '../utils/formatoFecha';
 
 // Colores de las barras sobre fondo oscuro
 const ESTADO_CHART_COLOR: Record<string, string> = {
@@ -178,9 +179,9 @@ export default function DashboardPage() {
   useEffect(() => { load(); }, []);
 
   const fecha = data
-    ? new Date(data.fecha).toLocaleDateString('es-CL', {
+    ? conInicialMayuscula(formatoDia(data.fecha, {
         weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
-      })
+      }))
     : undefined;
 
   if (loading) {
@@ -206,7 +207,7 @@ export default function DashboardPage() {
           <LayoutDashboard size={22} color={colors.accent500} />
           <Box>
             <Typography variant="h1" sx={{ fontSize: 24, fontWeight: 700, color: '#fff' }}>Dashboard</Typography>
-            {fecha && <Typography sx={{ fontSize: 12.5, color: TEXTO_SUAVE, textTransform: 'capitalize' }}>{fecha}</Typography>}
+            {fecha && <Typography sx={{ fontSize: 12.5, color: TEXTO_SUAVE }}>{fecha}</Typography>}
           </Box>
         </Box>
         <IconButton onClick={load} aria-label="Actualizar" sx={{

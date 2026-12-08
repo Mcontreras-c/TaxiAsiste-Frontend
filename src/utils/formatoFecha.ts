@@ -33,3 +33,19 @@ export function formatoFechaHora(valor: Fecha, estilo: 'short' | 'medium' = 'sho
   const dia = new Intl.DateTimeFormat('es-CL', { dateStyle: estilo }).format(fecha);
   return `${dia}, ${FORMATO_HORA.format(fecha)}`;
 }
+
+const SOLO_DIA = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Fecha sin hora ("2026-12-08": ingreso, pago, movimiento de caja). Con new Date(texto) se leeria
+ * como medianoche UTC, que en Chile es el dia anterior; aqui se lee como ese dia en hora local.
+ * Devuelve "—" si no es valida.
+ */
+export function formatoDia(valor: string, opciones?: Intl.DateTimeFormatOptions): string {
+  const partes = SOLO_DIA.exec(valor);
+  const fecha = partes ? new Date(Number(partes[1]), Number(partes[2]) - 1, Number(partes[3])) : new Date(valor);
+  return esValida(fecha) ? fecha.toLocaleDateString('es-CL', opciones) : '—';
+}
+
+/** "Lunes, 7 de diciembre": solo la primera letra. CSS capitalize dejaba "7 De Diciembre". */
+export const conInicialMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);

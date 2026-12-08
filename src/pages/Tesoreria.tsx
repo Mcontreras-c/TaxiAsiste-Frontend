@@ -12,6 +12,8 @@ import {
 import { exportarAExcel } from '../utils/exportarExcel';
 import { MAXIMOS, limpiarMonto, limpiarTexto } from '../utils/campos';
 import { detalleDeError } from '../utils/errores';
+import { conInicialMayuscula, formatoDia } from '../utils/formatoFecha';
+import { aFechaLocal } from '../utils/horarios';
 
 const TIPO_COLOR: Record<string, string> = {
   INGRESO: 'bg-emerald-500/15 text-emerald-400',
@@ -122,7 +124,7 @@ export default function TesoreriaPage() {
         categoria: movForm.categoria as any,
         descripcion: movForm.descripcion.trim(),
         monto: Number(movForm.monto),
-        fecha: new Date().toISOString().split('T')[0],
+        fecha: aFechaLocal(new Date()),
       });
       setModal(null); setMovForm(MOV_EMPTY);
       await load();
@@ -149,7 +151,7 @@ export default function TesoreriaPage() {
         { header: 'Monto', key: 'monto', width: 14 },
       ],
       filas: movimientos.map(m => ({
-        fecha: new Date(m.fecha).toLocaleDateString('es-CL'),
+        fecha: formatoDia(m.fecha),
         tipo: m.tipo,
         categoria: CATEGORIA_LABEL[m.categoria] ?? m.categoria,
         descripcion: m.descripcion,
@@ -212,13 +214,13 @@ export default function TesoreriaPage() {
           <button onClick={() => setMes(prevMes(mes))} className="p-1.5 rounded-lg hover:bg-white/[0.06]/10">
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <h2 className="text-sm font-semibold text-white/80 capitalize">Resumen de caja — {mesLabel(mes)}</h2>
+          <h2 className="text-sm font-semibold text-white/80 text-center">Resumen de caja — {conInicialMayuscula(mesLabel(mes))}</h2>
           <button onClick={() => setMes(nextMes(mes))} className="p-1.5 rounded-lg hover:bg-white/[0.06]/10">
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
         {resumenMes && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-4 gap-4">
             <StatCard
               title="Caja mes anterior"
               value={`$${resumenMes.caja_anterior.toLocaleString('es-CL')}`}
@@ -263,14 +265,14 @@ export default function TesoreriaPage() {
           >
             {movimientos.map(m => (
               <TableRow key={m.id_movimiento}>
-                <TableCell className="text-white/60 text-xs">
-                  {new Date(m.fecha).toLocaleDateString('es-CL')}
+                <TableCell className="text-white/60 text-xs whitespace-nowrap">
+                  {formatoDia(m.fecha)}
                 </TableCell>
                 <TableCell>
                   <Badge className={TIPO_COLOR[m.tipo]}>{m.tipo}</Badge>
                 </TableCell>
                 <TableCell className="text-white/60">{CATEGORIA_LABEL[m.categoria]}</TableCell>
-                <TableCell className="text-white/80">{m.descripcion}</TableCell>
+                <TableCell className="text-white/80 min-w-[14rem]">{m.descripcion}</TableCell>
                 <TableCell className="text-white/60">{m.usuario_nombre ?? '—'}</TableCell>
                 <TableCell className={`font-semibold ${m.tipo === 'INGRESO' ? 'text-emerald-400' : 'text-red-400'}`}>
                   {m.tipo === 'EGRESO' ? '-' : '+'}${Number(m.monto).toLocaleString('es-CL')}

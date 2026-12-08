@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { formatoFechaHora, formatoHora } from './formatoFecha';
+import { conInicialMayuscula, formatoDia, formatoFechaHora, formatoHora } from './formatoFecha';
+
+describe('formatoDia', () => {
+  it('muestra el mismo dia que llega, sin restar uno por la zona horaria', () => {
+    expect(formatoDia('2026-12-08')).toBe('08-12-2026');
+    expect(formatoDia('2026-01-01')).toBe('01-01-2026');
+  });
+
+  it('acepta formato largo', () => {
+    expect(formatoDia('2026-12-08', { weekday: 'long', day: 'numeric', month: 'long' })).toMatch(/martes.*8 de diciembre/);
+  });
+
+  it('devuelve — si no es una fecha', () => {
+    expect(formatoDia('')).toBe('—');
+  });
+});
+
+describe('conInicialMayuscula', () => {
+  it('solo cambia la primera letra', () => {
+    expect(conInicialMayuscula('martes, 8 de diciembre de 2026')).toBe('Martes, 8 de diciembre de 2026');
+    expect(conInicialMayuscula('')).toBe('');
+  });
+});
 
 // Fechas locales (sin 'Z') para que el resultado no dependa de la zona horaria de quien corre el test.
 describe('formatoHora', () => {

@@ -30,6 +30,15 @@ function estadoDe(c: ClienteAdmin) {
 
 // Pantalla del Administrador: todos los clientes (pasajeros) del sindicato, para editarlos,
 // bloquearlos o darlos de baja. La baja nunca borra: el historial de viajes se conserva.
+// Tabla solo cuando a la lista le caben las 7 columnas; con menos ancho cada cliente va en dos o tres
+// lineas, y ahi los numeros llevan su nombre porque ya no hay encabezado que los explique.
+const TABLA = '@container (min-width: 820px)';
+const COLUMNAS_TABLA = '2.4fr 1.2fr .8fr .8fr .9fr 1fr 1.3fr';
+
+function Rotulo({ children }: { children: string }) {
+  return <Box component="span" sx={{ color: 'text.secondary', [TABLA]: { display: 'none' } }}>{children}</Box>;
+}
+
 export default function Clientes() {
   const [clientes, setClientes] = useState<ClienteAdmin[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -114,9 +123,9 @@ export default function Clientes() {
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-      <Box className="vidrio-tarjeta" sx={{ borderRadius: 4, overflow: 'hidden' }}>
+      <Box className="vidrio-tarjeta" sx={{ borderRadius: 4, overflow: 'hidden', containerType: 'inline-size' }}>
         <Box sx={{
-          display: { xs: 'none', md: 'grid' }, gridTemplateColumns: '2.4fr 1.2fr .8fr .8fr .9fr 1fr 1.3fr', gap: 1.5,
+          display: 'none', [TABLA]: { display: 'grid' }, gridTemplateColumns: COLUMNAS_TABLA, gap: 1.5,
           px: 2.5, py: 1.25, fontSize: 11, fontWeight: 700, letterSpacing: 0.5, textTransform: 'uppercase', color: 'text.secondary',
           borderBottom: '1px solid rgba(255,255,255,.08)',
         }}>
@@ -133,11 +142,11 @@ export default function Clientes() {
           const est = estadoDe(c);
           return (
             <Box key={c.id_pasajero} sx={{
-              display: { xs: 'flex', md: 'grid' }, flexWrap: 'wrap', gridTemplateColumns: '2.4fr 1.2fr .8fr .8fr .9fr 1fr 1.3fr',
+              display: 'flex', flexWrap: 'wrap', [TABLA]: { display: 'grid' }, gridTemplateColumns: COLUMNAS_TABLA,
               gap: 1.5, alignItems: 'center', px: 2.5, py: 1.5, borderBottom: '1px solid rgba(255,255,255,.06)',
               opacity: c.activo ? 1 : 0.6,
             }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: '1 1 100%' }}>
                 <InitialsAvatar nombre={c.nombre_completo} size={38} />
                 <Box sx={{ minWidth: 0 }}>
                   <Typography noWrap sx={{ fontWeight: 700, fontSize: 14.5 }}>{c.nombre_completo}</Typography>
@@ -145,13 +154,13 @@ export default function Clientes() {
                 </Box>
               </Box>
               <Typography sx={{ fontSize: 13.5 }}>{c.telefono ?? '—'}</Typography>
-              <Typography sx={{ fontSize: 13.5 }}>{c.solicitudes}</Typography>
-              <Typography sx={{ fontSize: 13.5 }}>{c.reservas}</Typography>
+              <Typography sx={{ fontSize: 13.5 }}><Rotulo>Solicitudes: </Rotulo>{c.solicitudes}</Typography>
+              <Typography sx={{ fontSize: 13.5 }}><Rotulo>Reservas: </Rotulo>{c.reservas}</Typography>
               <Typography sx={{ fontSize: 13.5, color: c.incumplimientos ? '#fbbf24' : 'text.secondary' }}>
-                {c.incumplimientos}
+                <Rotulo>Faltas: </Rotulo>{c.incumplimientos}
               </Typography>
               <Box><Chip size="small" label={est.texto} sx={{ bgcolor: est.bg, color: est.fg }} /></Box>
-              <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, ml: 'auto', [TABLA]: { ml: 0 } }}>
                 <Tooltip title="Editar datos"><span>
                   <IconButton size="small" onClick={() => setEditando(c)} disabled={!c.activo} aria-label="Editar"><Pencil size={16} /></IconButton>
                 </span></Tooltip>

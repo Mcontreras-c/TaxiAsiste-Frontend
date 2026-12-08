@@ -107,7 +107,7 @@ interface ModalProps {
 export function Modal({ title, onClose, children, maxWidth = 'max-w-md' }: ModalProps) {
   return (
     <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className={`card shadow-elevated w-full ${maxWidth} p-6 animate-in fade-in`}>
+      <div className={`card shadow-elevated w-full ${maxWidth} max-h-full overflow-y-auto p-6 animate-in fade-in`}>
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-bold text-white/90">{title}</h2>
           <button
@@ -172,7 +172,7 @@ export function StatCard({ title, value, sub, icon, accent, iconBg, percent, bar
       <div className="flex items-center gap-3">
         <div className={`p-2.5 rounded-xl flex-shrink-0 ${iconBg}`}>{icon}</div>
         <div className="min-w-0">
-          <p className="text-xs text-white/60 font-medium truncate">{title}</p>
+          <p className="text-xs text-white/60 font-medium leading-snug">{title}</p>
           <p className={`text-xl font-bold tracking-tight ${accent}`}>{value}</p>
         </div>
       </div>

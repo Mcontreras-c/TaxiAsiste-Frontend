@@ -1,5 +1,6 @@
 import apiClient from './client';
 import type { Solicitud, EstadoSolicitud, Pasajero, ClienteAdmin } from '../types';
+import { aFechaLocal } from '../utils/horarios';
 
 export interface ResumenCentral {
   pendientes:  Solicitud[];
@@ -25,7 +26,7 @@ export const buscarPasajeroPorRut = (rut: string) =>
 export const createPasajero = (data: { rut: string; nombre: string; apellido: string; telefono?: string | null }) =>
   apiClient.post<Pasajero>('/pasajeros/', {
     ...data,
-    fecha_registro: new Date().toISOString().slice(0, 10),
+    fecha_registro: aFechaLocal(new Date()),
   }).then(r => r.data);
 
 export const actualizarTelefonoPasajero = (id: number, telefono: string) =>

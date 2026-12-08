@@ -73,6 +73,10 @@ const glassSx = {
 // que ahi bajan para quedar debajo de la barra.
 const ANCHO_PANTALLA_AMPLIA = 1700;
 const ARRIBA_ANGOSTO = 104;
+// Si a la pantalla le queda menos que eso (telefono, tableta o ventana chica con el menu abierto) la
+// barra y las dos columnas ya no caben sobre el mapa: pasan a ir una bajo otra, con scroll. Se mide el
+// ancho de la propia pantalla (container query), no el de la ventana, porque el menu lateral lo cambia.
+const APILADA = '@container (max-width: 859.95px)';
 
 // Tarjeta dentro de una seccion flotante: mas clara que el panel que la contiene, a todo el ancho.
 const tarjetaSx = {
@@ -611,7 +615,7 @@ export default function SolicitudesCentralPage() {
   );
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 56px)', minHeight: 480 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: 'calc(100dvh - 57px)', minHeight: 480, containerType: 'inline-size' }}>
       {error && <Alert severity="error" sx={{ m: 2 }}>{error}</Alert>}
 
       {loading ? (
@@ -623,8 +627,15 @@ export default function SolicitudesCentralPage() {
         <Box sx={{
           position: 'relative', overflow: 'hidden',
           flex: 1, minHeight: 0, bgcolor: '#0b1220',
+          [APILADA]: {
+            display: 'flex', flexDirection: 'column', gap: 1.25, p: 1.25, overflowY: 'auto',
+            '& > *': { flexShrink: 0 },
+          },
         }}>
-          <Box sx={{ position: 'absolute', inset: 0 }}>
+          <Box sx={{
+            position: 'absolute', inset: 0,
+            [APILADA]: { position: 'relative', inset: 'auto', order: 1, height: '45dvh', minHeight: 260, borderRadius: 3, overflow: 'hidden' },
+          }}>
             <MapaDespacho
               oscuro
               altura="100%"
@@ -652,19 +663,25 @@ export default function SolicitudesCentralPage() {
           <Box sx={{
             position: 'absolute', inset: 0, pointerEvents: 'none',
             background: 'linear-gradient(180deg, rgba(0,0,0,.4) 0%, transparent 22%, transparent 68%, rgba(0,0,0,.5) 100%)',
+            [APILADA]: { display: 'none' },
           }} />
 
           {/* Cabecera flotante: titulo + acciones dentro del mapa (sin marco claro). */}
           <Box sx={{
             position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 3,
+            width: 'max-content', maxWidth: 'calc(100% - 32px)',
             display: 'flex', alignItems: 'center', gap: 2, px: 2, py: 0.75, ...glassSx, borderRadius: 10,
+            [APILADA]: {
+              position: 'static', transform: 'none', width: 'auto', maxWidth: 'none',
+              flexWrap: 'wrap', justifyContent: 'center', gap: 1, py: 1, borderRadius: 4,
+            },
           }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
           <PhoneCall size={22} color="#fff" />
           <Typography variant="h1" sx={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>Solicitudes</Typography>
           {resumen && countPill(resumen.pendientes.length + resumen.en_curso.length, 'rgba(255,255,255,.14)', '#fff')}
         </Box>
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box sx={{ display: 'flex', gap: 1, [APILADA]: { flexWrap: 'wrap', justifyContent: 'center' } }}>
           <IconButton onClick={load} sx={{ color: '#fff' }} title="Actualizar">
             <RefreshCw size={16} />
           </IconButton>
@@ -711,7 +728,10 @@ export default function SolicitudesCentralPage() {
           {rutaSeleccionada && (
             <Button
               size="small" onClick={() => setRutaSeleccionada(null)}
-              sx={{ position: 'absolute', top: 72, left: '50%', transform: 'translateX(-50%)', zIndex: 3, fontSize: 11, ...glassSx, color: '#fff' }}
+              sx={{
+                position: 'absolute', top: 72, left: '50%', transform: 'translateX(-50%)', zIndex: 3, fontSize: 11, ...glassSx, color: '#fff',
+                [APILADA]: { position: 'static', transform: 'none', order: 1, alignSelf: 'center' },
+              }}
             >
               Ocultar ruta
             </Button>
@@ -723,7 +743,11 @@ export default function SolicitudesCentralPage() {
               el clic/scroll al mapa (drag para mover, rueda para zoom) en
               vez de que la caja invisible del contenedor se lo trague. */}
           {cotizadorAbierto && (
-            <Box sx={{ position: 'absolute', top: 72, left: 16, bottom: 16, zIndex: 4, pointerEvents: 'none' }}>
+            <Box sx={{
+              position: 'absolute', top: 72, left: 16, bottom: 16, zIndex: 4, pointerEvents: 'none',
+              // '& > div' pesa mas que el estilo propio del cotizador, que fija 320 px de ancho.
+              [APILADA]: { position: 'static', order: 2, '& > div': { width: '100%', maxHeight: 'none' } },
+            }}>
               <CotizadorTarifa
                 cotizacion={cotizacion} activa={rutaCotizada} onActiva={setRutaCotizada}
                 onCambio={alCambiarCotizacion}
@@ -741,6 +765,7 @@ export default function SolicitudesCentralPage() {
             position: 'absolute', top: ARRIBA_ANGOSTO, left: 16, bottom: 44, zIndex: 2, width: 288,
             [`@media (min-width: ${ANCHO_PANTALLA_AMPLIA}px)`]: { top: 16 },
             display: cotizadorAbierto ? 'none' : 'flex', flexDirection: 'column', gap: 1, pointerEvents: 'none',
+            [APILADA]: { position: 'static', order: 3, width: 'auto' },
           }}>
             <Box sx={{ flexShrink: 0, alignSelf: 'flex-start' }}>
               <HeroStat title="Móviles en línea" value={Object.keys(ubicacionesEnVivo).length} icon={<Car size={17} />} tone={TONES.blue} />
@@ -796,6 +821,7 @@ export default function SolicitudesCentralPage() {
             [`@media (min-width: ${ANCHO_PANTALLA_AMPLIA}px)`]: { top: 16 },
             display: 'flex', flexDirection: 'column', gap: 1.25, overflowY: 'auto', pr: 0.5,
             pointerEvents: 'none',
+            [APILADA]: { position: 'static', order: 4, width: 'auto', overflowY: 'visible', pr: 0 },
           }}>
             {/* Fila virtual — la membresia sale SIEMPRE de filaBase (backend
                 filtra a EN_ESPERA por defecto: ver FilaBaseViewSet.get_queryset),

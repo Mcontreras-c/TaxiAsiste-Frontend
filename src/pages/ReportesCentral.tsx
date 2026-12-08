@@ -5,7 +5,7 @@ import { getSolicitudes } from '../api/solicitudes';
 import type { Solicitud } from '../types';
 import { exportarAExcel } from '../utils/exportarExcel';
 
-import { formatoHora, formatoFechaHora } from '../utils/formatoFecha';
+import { conInicialMayuscula, formatoHora, formatoFechaHora } from '../utils/formatoFecha';
 const ESTADO_COLOR: Record<string, string> = {
   PENDIENTE:  '#fb923c',
   ASIGNADO:   '#60a5fa',
@@ -34,7 +34,7 @@ function StatHero({
 }: { icon: React.ReactNode; tone: Tone; label: string; value: React.ReactNode }) {
   return (
     <Card sx={{ borderRadius: 4, bgcolor: tone.bg, boxShadow: 'none' }}>
-      <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+      <CardContent sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1.5, px: { xs: 1.5, sm: 2 } }}>
         <Box sx={{
           width: 42, height: 42, borderRadius: 3, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
           bgcolor: tone.iconBg, color: tone.fg,
@@ -160,8 +160,8 @@ export default function ReportesCentralPage() {
           <BarChart2 size={22} color="rgba(255,255,255,.92)" />
           <Box>
             <Typography variant="h1" sx={{ fontSize: 24, fontWeight: 700, color: '#ffffff' }}>Reportes</Typography>
-            <Typography sx={{ fontSize: 12.5, color: 'text.secondary', textTransform: 'capitalize' }}>
-              {new Date().toLocaleDateString('es-CL', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+            <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>
+              {conInicialMayuscula(new Date().toLocaleDateString('es-CL', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }))}
             </Typography>
           </Box>
         </Box>
@@ -174,7 +174,7 @@ export default function ReportesCentralPage() {
         </Box>
       </Box>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: { xs: 1, sm: 2 } }}>
         <StatHero icon={<ClipboardList size={19} />} tone={TONES.blue} label="Solicitudes hoy" value={solicitudesHoy.length} />
         <StatHero icon={<CheckCircle2 size={19} />} tone={TONES.emerald} label="Completadas hoy" value={solicitudesHoy.filter(s => s.estado === 'COMPLETADO').length} />
         <StatHero icon={<AlertTriangle size={19} />} tone={TONES.red} label="Sin contacto (total)" value={sinContacto.length} />
@@ -236,7 +236,7 @@ export default function ReportesCentralPage() {
                   {sinContacto.map(s => (
                     <TableRow key={s.id_solicitud} hover>
                       <TableCell sx={{ fontFamily: 'Roboto Mono, monospace', fontSize: 12, color: 'text.secondary' }}>{s.folio}</TableCell>
-                      <TableCell sx={{ fontSize: 13 }}>{s.origen} → {s.destino}</TableCell>
+                      <TableCell sx={{ fontSize: 13, minWidth: 220 }}>{s.origen} → {s.destino}</TableCell>
                       <TableCell sx={{ fontSize: 12, color: 'rgba(255,255,255,.55)' }}>
                         {formatoFechaHora(s.fecha_hora)}
                       </TableCell>

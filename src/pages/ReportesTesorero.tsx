@@ -15,6 +15,7 @@ import { colors } from '../theme';
 import { InitialsAvatar } from '../components/InitialsAvatar';
 import { formatearRut, limpiarMonto } from '../utils/campos';
 import { detalleDeError } from '../utils/errores';
+import { formatoDia } from '../utils/formatoFecha';
 
 const PAGO_STYLE: Record<string, { bg: string; fg: string }> = {
   PAGADO:    { bg: 'rgba(52,211,153,.14)', fg: '#34d399' },
@@ -41,7 +42,7 @@ function StatHero({
 }: { icon: React.ReactNode; tone: Tone; label: string; value: React.ReactNode; sub: string }) {
   return (
     <Card sx={{ borderRadius: 4, bgcolor: tone.bg, boxShadow: 'none' }}>
-      <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+      <CardContent sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1.5, px: { xs: 1.5, sm: 2 } }}>
         <Box sx={{
           width: 42, height: 42, borderRadius: 3, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
           bgcolor: tone.iconBg, color: tone.fg,
@@ -245,7 +246,7 @@ export default function ReportesTesorero() {
       <Card sx={{ borderRadius: 3 }}>
         <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, py: '10px !important' }}>
           <IconButton size="small" onClick={() => setPeriodo(prevSemana(periodo))}><ChevronLeft size={17} /></IconButton>
-          <Typography sx={{ flex: 1, textAlign: 'center', fontWeight: 700, fontSize: 14, textTransform: 'capitalize' }}>
+          <Typography sx={{ flex: 1, textAlign: 'center', fontWeight: 700, fontSize: 14 }}>
             Semana {periodoLabel(periodo)}
           </Typography>
           <IconButton size="small" onClick={() => setPeriodo(nextSemana(periodo))}><ChevronRight size={17} /></IconButton>
@@ -253,7 +254,7 @@ export default function ReportesTesorero() {
       </Card>
 
       <Card sx={{ borderRadius: 3, bgcolor: 'rgba(255,222,0,.12)', border: '1px solid', borderColor: 'rgba(255,222,0,.28)', boxShadow: 'none' }}>
-        <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: '12px !important' }}>
+        <CardContent sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, py: '12px !important' }}>
           <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: colors.accent700 }}>Tarifa semanal por móvil:</Typography>
           {editTarifa ? (
             <TextField
@@ -316,7 +317,7 @@ export default function ReportesTesorero() {
             <Box sx={{ px: 2.5, py: 1.75, borderBottom: '1px solid', borderColor: 'divider', display: 'flex', alignItems: 'center', gap: 1 }}>
               <Car size={15} color="rgba(255,255,255,.70)" />
               <Typography sx={{ fontSize: 13, fontWeight: 700 }}>
-                Todos los móviles — <Box component="span" sx={{ textTransform: 'capitalize' }}>{periodoLabel(periodo)}</Box>
+                Todos los móviles — {periodoLabel(periodo)}
               </Typography>
               <Typography sx={{ ml: 'auto', fontSize: 11, color: 'rgba(255,255,255,.55)' }}>{resumen.pagados} / {resumen.total_moviles} pagados</Typography>
             </Box>
@@ -373,7 +374,7 @@ export default function ReportesTesorero() {
 
                       <Box>
                         <Chip label={PAGO_LABEL[d.estado_pago]} size="small" sx={{ bgcolor: PAGO_STYLE[d.estado_pago].bg, color: PAGO_STYLE[d.estado_pago].fg, fontWeight: 700, fontSize: 10.5 }} />
-                        {d.fecha_pago && <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,.55)', mt: 0.4 }}>{new Date(d.fecha_pago).toLocaleDateString('es-CL')}</Typography>}
+                        {d.fecha_pago && <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,.55)', mt: 0.4 }}>{formatoDia(d.fecha_pago)}</Typography>}
                       </Box>
 
                       <Box>
