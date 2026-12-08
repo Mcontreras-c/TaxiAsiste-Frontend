@@ -186,6 +186,9 @@ export interface ResumenTesorero {
   cobrado: number;
   porcentaje: number;
   detalle: DetalleMovilCuota[];
+  /** Plazo de la semana en hora de Chile (ISO). */
+  vence?: string;
+  configuracion?: { monto_semanal: number };
 }
 
 // ── Reportes ──────────────────────────────────────────────────────────────────

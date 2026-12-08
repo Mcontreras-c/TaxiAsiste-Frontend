@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Box, Typography, Chip, IconButton, Button, Alert, CircularProgress, Card, CardContent,
   LinearProgress, Dialog, DialogTitle, DialogContent, DialogActions, TextField,
@@ -60,6 +60,13 @@ function StatHero({
       </CardContent>
     </Card>
   );
+}
+
+/** "viernes 11-12 a las 12:00", leyendo la hora de Chile tal como llega del servidor. */
+function textoPlazo(iso: string) {
+  const [anio, mes, dia] = iso.slice(0, 10).split('-').map(Number);
+  const nombre = new Date(anio, mes - 1, dia).toLocaleDateString('es-CL', { weekday: 'long' });
+  return `${nombre} ${iso.slice(8, 10)}-${iso.slice(5, 7)} a las ${iso.slice(11, 16)}`;
 }
 
 function toISODate(d: Date) {
@@ -157,11 +164,17 @@ export default function ReportesTesorero() {
   const [confirmCierre, setConfirmCierre] = useState(false);
   const [tarifa, setTarifa]               = useState<string>('7000');
   const [editTarifa, setEditTarifa]       = useState(false);
+  // El monto parte del que fijo el Tesorero; si aqui se edita a mano, no se vuelve a pisar.
+  const tarifaTocada = useRef(false);
   const [modalAtrasos, setModalAtrasos]   = useState<DetalleMovilCuota | null>(null);
 
   const load = async (p = periodo) => {
     setLoading(true); setError(null);
-    try { setResumen(await getResumenTesorero(p)); }
+    try {
+      const datos = await getResumenTesorero(p);
+      setResumen(datos);
+      if (!tarifaTocada.current && datos.configuracion) setTarifa(String(datos.configuracion.monto_semanal));
+    }
     catch { setError('No se pudo cargar el resumen.'); }
     finally { setLoading(false); }
   };
@@ -245,13 +258,18 @@ export default function ReportesTesorero() {
           {editTarifa ? (
             <TextField
               size="small" value={tarifa} autoFocus slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-              onChange={e => setTarifa(limpiarMonto(e.target.value))}
+              onChange={e => { tarifaTocada.current = true; setTarifa(limpiarMonto(e.target.value)); }}
               onBlur={() => setEditTarifa(false)}
               sx={{ width: 130, bgcolor: 'background.paper' }}
             />
           ) : (
             <Typography sx={{ fontSize: 17, fontWeight: 800, color: colors.accent700, fontFamily: 'Roboto Mono, monospace' }}>
               ${Number(tarifa).toLocaleString('es-CL')}
+            </Typography>
+          )}
+          {resumen?.vence && (
+            <Typography sx={{ fontSize: 12.5, color: colors.accent700 }}>
+              · Plazo: {textoPlazo(resumen.vence)}
             </Typography>
           )}
           <Button
