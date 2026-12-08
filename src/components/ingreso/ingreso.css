@@ -1,0 +1,226 @@
+/* Pantallas sin sesión (ingreso y recuperar contraseña) */
+
+.ingreso {
+  --oro: #ffc933;
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(430px, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #121826;
+  color: #fff;
+}
+
+.ingreso p,
+.ingreso h1 { margin: 0; }
+
+/* ---------- Mapa ---------- */
+
+.ingreso-izquierda {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Sombra abajo para que se lea el nombre sobre el mapa */
+.ingreso-izquierda::after {
+  content: '';
+  position: absolute;
+  inset: 68% 0 0;
+  background: linear-gradient(transparent, rgba(13, 18, 29, 0.86) 58%, #0d121d);
+  pointer-events: none;
+}
+
+.ingreso-mapa { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ingreso-mapa pattern path { fill: none; stroke: #323d57; stroke-width: 3; }
+
+.ingreso-marca { position: absolute; z-index: 1; left: 36px; right: 36px; bottom: 32px; }
+.ingreso-marca-fila {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 680px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.ingreso-sello {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 2px solid var(--oro);
+  background: rgba(20, 26, 40, 0.9);
+  color: var(--oro);
+  box-shadow: 0 0 22px rgba(255, 201, 51, 0.4);
+}
+.ingreso-sello svg { font-size: 36px; }
+.ingreso-sello--chico {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  border-width: 1.5px;
+  box-shadow: 0 0 14px rgba(255, 201, 51, 0.22);
+}
+.ingreso-sello--chico svg { font-size: 29px; }
+
+.ingreso-marca-nombre {
+  font-size: clamp(24px, 2.4vw, 42px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.005em;
+}
+.ingreso-marca-nombre span,
+.ingreso-tarjeta-nombre span { color: var(--oro); }
+.ingreso-marca-bajada { font-size: clamp(13px, 1.1vw, 19px); color: rgba(255, 255, 255, 0.62); }
+
+.ingreso .ingreso-marca-tecnologia {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 16px;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.58);
+}
+.ingreso-marca-tecnologia strong { color: var(--oro); font-weight: 500; }
+
+.ingreso-pin { position: relative; display: inline-block; flex: none; }
+.ingreso-pin > svg:first-child { width: 100%; height: 100%; }
+.ingreso-pin > svg:last-child { position: absolute; left: 50%; transform: translateX(-50%); color: #ffc933; }
+
+/* ---------- Columna de la tarjeta ---------- */
+
+.ingreso-derecha {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 28px 40px 24px;
+  border-left: 1px solid rgba(255, 201, 51, 0.35);
+  background:
+    radial-gradient(620px 420px at 100% 0%, rgba(214, 160, 36, 0.2), transparent 70%),
+    linear-gradient(180deg, #171d2b, #10151f);
+}
+
+.ingreso-tecnologia {
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+}
+.ingreso-tecnologia strong { display: block; font-size: 16px; }
+.ingreso-tecnologia div span { display: block; font-size: 11.5px; color: rgba(255, 255, 255, 0.55); }
+
+.ingreso-tarjeta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  max-width: 470px;
+  margin: auto 0;
+  padding: 36px 34px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(18px);
+}
+
+.ingreso-borde {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  overflow: visible;
+  pointer-events: none;
+}
+.ingreso-borde rect {
+  x: 1px;
+  y: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  fill: none;
+  stroke-linecap: round;
+  /* dos luces opuestas: cada una ocupa 13 de las 50 partes de medio borde */
+  stroke-dasharray: 13 37;
+  animation: ingreso-recorrer 7s linear infinite;
+}
+.ingreso-borde-luz { stroke: #ffd65c; stroke-width: 2px; }
+.ingreso-borde-halo { stroke: rgba(255, 201, 51, 0.28); stroke-width: 8px; }
+
+.ingreso-tarjeta-marca { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+.ingreso-tarjeta-nombre { font-size: 23px; font-weight: 800; line-height: 1.2; }
+.ingreso-tarjeta-bajada { font-size: 14px; color: rgba(255, 255, 255, 0.58); }
+
+.ingreso-tarjeta h1 {
+  padding-bottom: 16px;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.15;
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, var(--oro), rgba(255, 201, 51, 0)) 1;
+}
+
+.ingreso .ingreso-pie { font-size: 12.5px; text-align: center; color: rgba(255, 255, 255, 0.45); }
+
+/* ---------- Animaciones ---------- */
+
+.ingreso-trazo { stroke-dasharray: 1; animation: ingreso-dibujar 1.8s ease-out both; }
+.ingreso-flujo {
+  stroke-dasharray: 22 238;
+  animation: ingreso-fluir 3.2s linear 1.8s infinite backwards;
+}
+.ingreso-latido {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: ingreso-latir 2.8s ease-out infinite;
+}
+
+@keyframes ingreso-dibujar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ingreso-fluir { from { stroke-dashoffset: 260; } to { stroke-dashoffset: 0; } }
+@keyframes ingreso-latir {
+  0% { transform: scale(1); opacity: 0.65; }
+  70%, 100% { transform: scale(3.4); opacity: 0; }
+}
+@keyframes ingreso-recorrer { to { stroke-dashoffset: -100; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ingreso-trazo,
+  .ingreso-borde rect { animation: none; }
+}
+
+/* ---------- Pantallas bajas (notebook) ---------- */
+
+@media (max-height: 820px) {
+  .ingreso-derecha { gap: 12px; padding-top: 16px; padding-bottom: 14px; }
+  .ingreso-tecnologia { padding-top: 6px; padding-bottom: 6px; }
+  .ingreso-tarjeta { gap: 16px; padding: 24px 30px; }
+  .ingreso-tarjeta-marca { margin-bottom: 14px; }
+  .ingreso-tarjeta h1 { padding-bottom: 10px; font-size: 30px; }
+}
+
+/* ---------- Teléfono y ventanas angostas: el mapa queda de fondo ---------- */
+
+@media (max-width: 899px) {
+  .ingreso { grid-template-columns: minmax(0, 1fr); }
+  .ingreso-izquierda { position: fixed; inset: 0; height: auto; opacity: 0.4; }
+  .ingreso-izquierda .ingreso-marca { display: none; }
+  .ingreso-derecha { z-index: 1; padding: 20px 16px; border-left: 0; background: transparent; }
+  .ingreso-tarjeta { padding: 26px 22px; background: rgba(23, 29, 43, 0.9); }
+  .ingreso-tarjeta-nombre { font-size: 19px; }
+}
+
+/* Columna angosta (proyector o ventana mediana): el nombre cabe en una línea */
+@media (min-width: 900px) and (max-width: 1190px) {
+  .ingreso-tarjeta-nombre { font-size: 18px; }
+}

@@ -7,8 +7,8 @@ import VpnKeyIcon from '@mui/icons-material/VpnKey';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import logo from '../assets/logo.jpg';
-import taxiHero from '../assets/taxiasiste.webp';
+import PantallaIngreso from '../components/ingreso/PantallaIngreso';
+import { estiloBoton, estiloCampo } from '../components/ingreso/estilos';
 import { olvidePassword, restablecerPassword } from '../api/usuarios';
 import {
   PASSWORD_MAX_LEN, codigoValido, emailValido, errorPassword, limpiarCodigo, limpiarEmail, limpiarPassword,
@@ -18,10 +18,6 @@ import { detalleDeError } from '../utils/errores';
 type Paso = 'correo' | 'codigo' | 'listo';
 
 const BLANCO_SUAVE = 'rgba(255,255,255,.7)';
-const estiloCampo = {
-  '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,.3)' },
-  '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,.5)' },
-};
 const estiloEnlace = {
   display: 'flex', alignItems: 'center', gap: 0.75, fontSize: 13.5, justifyContent: 'center',
   color: 'rgba(255,255,255,.75)', textDecoration: 'none', cursor: 'pointer',
@@ -117,116 +113,76 @@ export default function OlvidePassword() {
   );
 
   return (
-    <Box sx={{ position: 'relative', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
-      <Box
-        component="img" src={taxiHero} alt=""
-        sx={{ position: 'fixed', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }}
-      />
-      <Box sx={{
-        position: 'fixed', inset: 0, zIndex: 1,
-        background: 'linear-gradient(160deg, rgba(0,0,0,.55) 0%, rgba(0,20,40,.55) 55%, rgba(0,0,0,.65) 100%)',
-      }} />
+    <PantallaIngreso titulo="Recuperar contraseña">
+      {paso === 'listo' && (
+        <>
+          <Alert severity="success">Contraseña actualizada. Ya puedes ingresar con la nueva.</Alert>
+          <Button component={RouterLink} to="/login" variant="contained" color="primary" fullWidth size="large" sx={estiloBoton}>
+            Ir a iniciar sesión
+          </Button>
+        </>
+      )}
 
-      <Box sx={{
-        position: 'fixed', top: { xs: 20, sm: 28 }, right: { xs: 20, sm: 28 }, zIndex: 2,
-        display: 'flex', alignItems: 'center', gap: 0.75, opacity: 0.85,
-      }}>
-        <Box component="img" src={logo} alt="TaxiAsiste" sx={{ height: 20, borderRadius: 0.5 }} />
-        <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#fff' }}>TaxiAsiste</Typography>
-      </Box>
-
-      <Box sx={{
-        position: 'relative', zIndex: 2, width: '100%', maxWidth: 420,
-        borderRadius: 5, p: { xs: 3.5, sm: 5 },
-        backgroundColor: 'rgba(255,255,255,.14)',
-        backdropFilter: 'blur(22px) saturate(160%)',
-        WebkitBackdropFilter: 'blur(22px) saturate(160%)',
-        border: '1px solid rgba(255,255,255,.25)',
-        boxShadow: '0 20px 60px rgba(0,0,0,.35)',
-        display: 'flex', flexDirection: 'column', gap: 3,
-      }}>
-        <Box>
-          <Typography sx={{
-            fontSize: 12.5, fontWeight: 800, color: 'primary.main',
-            textTransform: 'uppercase', letterSpacing: '.08em', mb: 0.75,
-          }}>
-            Agrupación de Taxistas — Cerro Navia · Félix Bulnes
+      {paso === 'correo' && (
+        <Box component="form" onSubmit={pedirCodigo} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+          <Typography sx={{ fontSize: 13.5, color: 'rgba(255,255,255,.8)' }}>
+            Ingresa el correo con el que te registraron. Si existe una cuenta con ese correo,
+            te enviaremos un código para crear una contraseña nueva.
           </Typography>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: '#fff' }}>
-            Recuperar contraseña
-          </Typography>
+          {campoCorreo}
+          {error && <Alert severity="error">{error}</Alert>}
+          <Button type="submit" disabled={enviando} variant="contained" color="primary" fullWidth size="large" sx={estiloBoton}>
+            {enviando ? 'Enviando...' : 'Enviar código'}
+          </Button>
+          <Link component="button" type="button" onClick={() => irAlPaso('codigo')} sx={estiloEnlace}>
+            Ya tengo un código
+          </Link>
+          {volver}
         </Box>
+      )}
 
-        {paso === 'listo' && (
-          <>
-            <Alert severity="success">Contraseña actualizada. Ya puedes ingresar con la nueva.</Alert>
-            <Button component={RouterLink} to="/login" variant="contained" color="primary" fullWidth size="large" sx={{ py: 1.4, fontSize: 15.5 }}>
-              Ir a iniciar sesión
-            </Button>
-          </>
-        )}
-
-        {paso === 'correo' && (
-          <Box component="form" onSubmit={pedirCodigo} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-            <Typography sx={{ fontSize: 13.5, color: 'rgba(255,255,255,.8)' }}>
-              Ingresa el correo con el que te registraron. Si existe una cuenta con ese correo,
-              te enviaremos un código para crear una contraseña nueva.
-            </Typography>
-            {campoCorreo}
-            {error && <Alert severity="error">{error}</Alert>}
-            <Button type="submit" disabled={enviando} variant="contained" color="primary" fullWidth size="large" sx={{ py: 1.4, fontSize: 15.5 }}>
-              {enviando ? 'Enviando...' : 'Enviar código'}
-            </Button>
-            <Link component="button" type="button" onClick={() => irAlPaso('codigo')} sx={estiloEnlace}>
-              Ya tengo un código
-            </Link>
-            {volver}
-          </Box>
-        )}
-
-        {paso === 'codigo' && (
-          <Box component="form" onSubmit={cambiarPassword} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-            {aviso ? <Alert severity="info">{aviso}</Alert> : null}
-            <Typography sx={{ fontSize: 13.5, color: 'rgba(255,255,255,.8)' }}>
-              Escribe el código que te llegó por correo (vale unos 15 minutos) y elige tu contraseña nueva.
-              Si no llega, revisa la carpeta de spam o vuelve a pedirlo en unos minutos.
-            </Typography>
-            {campoCorreo}
-            <TextField
-              label="Código" placeholder="ABCD-EFGH" fullWidth
-              value={codigo} onChange={e => setCodigo(limpiarCodigo(e.target.value))}
-              slotProps={ranuras(<VpnKeyIcon fontSize="small" sx={{ color: BLANCO_SUAVE }} />, undefined,
-                // Sin maxLength: el límite del navegador cortaría un código pegado con separadores antes de limpiarlo.
-                { autoCapitalize: 'characters', autoComplete: 'one-time-code', spellCheck: false })}
-              sx={estiloCampo}
-            />
-            <TextField
-              label="Nueva contraseña" type={ver ? 'text' : 'password'} fullWidth autoComplete="new-password"
-              value={nueva} onChange={e => setNueva(limpiarPassword(e.target.value))}
-              helperText="Mínimo 8 caracteres, con letras y números."
-              slotProps={{
-                ...ranuras(<LockIcon fontSize="small" sx={{ color: BLANCO_SUAVE }} />, ojito, { maxLength: PASSWORD_MAX_LEN }),
-                formHelperText: { sx: { color: 'rgba(255,255,255,.65)' } },
-              }}
-              sx={estiloCampo}
-            />
-            <TextField
-              label="Repetir nueva contraseña" type={ver ? 'text' : 'password'} fullWidth autoComplete="new-password"
-              value={repetir} onChange={e => setRepetir(limpiarPassword(e.target.value))}
-              slotProps={ranuras(<LockIcon fontSize="small" sx={{ color: BLANCO_SUAVE }} />, undefined, { maxLength: PASSWORD_MAX_LEN })}
-              sx={estiloCampo}
-            />
-            {error && <Alert severity="error">{error}</Alert>}
-            <Button type="submit" disabled={enviando} variant="contained" color="primary" fullWidth size="large" sx={{ py: 1.4, fontSize: 15.5 }}>
-              {enviando ? 'Guardando...' : 'Cambiar contraseña'}
-            </Button>
-            <Link component="button" type="button" onClick={() => irAlPaso('correo')} sx={estiloEnlace}>
-              Pedir un código nuevo
-            </Link>
-            {volver}
-          </Box>
-        )}
-      </Box>
-    </Box>
+      {paso === 'codigo' && (
+        <Box component="form" onSubmit={cambiarPassword} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+          {aviso ? <Alert severity="info">{aviso}</Alert> : null}
+          <Typography sx={{ fontSize: 13.5, color: 'rgba(255,255,255,.8)' }}>
+            Escribe el código que te llegó por correo (vale unos 15 minutos) y elige tu contraseña nueva.
+            Si no llega, revisa la carpeta de spam o vuelve a pedirlo en unos minutos.
+          </Typography>
+          {campoCorreo}
+          <TextField
+            label="Código" placeholder="ABCD-EFGH" fullWidth
+            value={codigo} onChange={e => setCodigo(limpiarCodigo(e.target.value))}
+            slotProps={ranuras(<VpnKeyIcon fontSize="small" sx={{ color: BLANCO_SUAVE }} />, undefined,
+              // Sin maxLength: el límite del navegador cortaría un código pegado con separadores antes de limpiarlo.
+              { autoCapitalize: 'characters', autoComplete: 'one-time-code', spellCheck: false })}
+            sx={estiloCampo}
+          />
+          <TextField
+            label="Nueva contraseña" type={ver ? 'text' : 'password'} fullWidth autoComplete="new-password"
+            value={nueva} onChange={e => setNueva(limpiarPassword(e.target.value))}
+            helperText="Mínimo 8 caracteres, con letras y números."
+            slotProps={{
+              ...ranuras(<LockIcon fontSize="small" sx={{ color: BLANCO_SUAVE }} />, ojito, { maxLength: PASSWORD_MAX_LEN }),
+              formHelperText: { sx: { color: 'rgba(255,255,255,.65)' } },
+            }}
+            sx={estiloCampo}
+          />
+          <TextField
+            label="Repetir nueva contraseña" type={ver ? 'text' : 'password'} fullWidth autoComplete="new-password"
+            value={repetir} onChange={e => setRepetir(limpiarPassword(e.target.value))}
+            slotProps={ranuras(<LockIcon fontSize="small" sx={{ color: BLANCO_SUAVE }} />, undefined, { maxLength: PASSWORD_MAX_LEN })}
+            sx={estiloCampo}
+          />
+          {error && <Alert severity="error">{error}</Alert>}
+          <Button type="submit" disabled={enviando} variant="contained" color="primary" fullWidth size="large" sx={estiloBoton}>
+            {enviando ? 'Guardando...' : 'Cambiar contraseña'}
+          </Button>
+          <Link component="button" type="button" onClick={() => irAlPaso('correo')} sx={estiloEnlace}>
+            Pedir un código nuevo
+          </Link>
+          {volver}
+        </Box>
+      )}
+    </PantallaIngreso>
   );
 }
