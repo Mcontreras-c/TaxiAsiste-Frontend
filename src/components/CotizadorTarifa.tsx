@@ -139,7 +139,7 @@ export default function CotizadorTarifa({ onCambio, activa, onActiva, cotizacion
           })}
           <Typography sx={{ fontSize: 10.5, color: 'rgba(255,255,255,.45)' }}>
             {hayRango
-              ? `Rango según taxímetro (bajada ${formatoPeso(cotizacion.bajada_de_bandera)}): el valor menor es con el tránsito fluido y el mayor con tráfico pesado. Puede variar con la ruta real.`
+              ? `Rango según taxímetro (bajada ${formatoPeso(cotizacion.bajada_de_bandera)}): el valor menor es con el tránsito fluido y el mayor deja un margen por tráfico. Con mucho tráfico o otro camino puede marcar algo más.`
               : `Valor aproximado según taxímetro (bajada ${formatoPeso(cotizacion.bajada_de_bandera)}). Puede variar con el tráfico y la ruta real.`}
           </Typography>
         </Box>
