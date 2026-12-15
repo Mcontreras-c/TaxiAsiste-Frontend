@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import {
   Box, Typography, Chip, IconButton, Button, Alert, CircularProgress,
   Card, CardContent, Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, MenuItem, InputAdornment, Avatar, ToggleButton, ToggleButtonGroup, Checkbox, FormControlLabel,
+  TextField, MenuItem, InputAdornment, ToggleButton, ToggleButtonGroup, Checkbox, FormControlLabel,
 } from '@mui/material';
 import {
   PhoneCall, Plus, RefreshCw, X, ChevronRight,
@@ -23,6 +23,7 @@ import type { Solicitud, EstadoSolicitud, Movil, Pasajero, FilaBase } from '../t
 import { colors } from '../theme';
 import { InitialsAvatar } from '../components/InitialsAvatar';
 import ClimaWidget from '../components/ClimaWidget';
+import FilaVirtualPanel from '../components/FilaVirtualPanel';
 import CotizadorTarifa, { type EstadoCotizacion } from '../components/CotizadorTarifa';
 import RegistroIncumplimientos from '../components/RegistroIncumplimientos';
 import EditarPasajeroDialog from '../components/EditarPasajeroDialog';
@@ -823,14 +824,7 @@ export default function SolicitudesCentralPage() {
             pointerEvents: 'none',
             [APILADA]: { position: 'static', order: 4, width: 'auto', overflowY: 'visible', pr: 0 },
           }}>
-            {/* Fila virtual — la membresia sale SIEMPRE de filaBase (backend
-                filtra a EN_ESPERA por defecto: ver FilaBaseViewSet.get_queryset),
-                nunca de si el movil reporta GPS. Antes esto se armaba filtrando
-                por ubicacionesEnVivo, asi que un movil que se retiraba de la
-                fila (estado -> RETIRADO) seguia apareciendo aca mientras el
-                celular siguiera mandando ubicacion -- la fila y el GPS son
-                cosas independientes. El GPS ahora solo decora la fila (punto
-                verde = en linea), no decide quien aparece. */}
+            {/* Fila virtual: la salida del hospital y la base (ver FilaVirtualPanel). */}
             <Card sx={{ ...glassSx, borderRadius: 4, flexShrink: 0, pointerEvents: 'auto' }}>
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
@@ -839,41 +833,7 @@ export default function SolicitudesCentralPage() {
                     Fila virtual
                   </Typography>
                 </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  {filaBase.length === 0
-                    ? <EmptyHint text="Sin conductores en la fila" />
-                    : filaBase.map(f => {
-                        const enLinea = !!ubicacionesEnVivo[f.movil];
-                        return (
-                          <Box key={f.id_fila} sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                            <Avatar sx={{
-                              width: 24, height: 24, fontSize: 11.5, fontWeight: 700, color: colors.ink,
-                              background: `linear-gradient(135deg, ${colors.accent300}, ${colors.accent600})`,
-                            }}>
-                              {f.posicion}
-                            </Avatar>
-                            <Box sx={{ minWidth: 0, flex: 1 }}>
-                              <Typography sx={{ fontWeight: 700, fontSize: 12.5, fontFamily: 'Roboto Mono, monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#fff' }}>
-                                {f.patente}
-                              </Typography>
-                              <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,.55)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {f.socio_nombre}
-                              </Typography>
-                            </Box>
-                            <Chip
-                              label={enLinea ? 'DISPONIBLE' : 'SIN GPS'}
-                              size="small"
-                              sx={{
-                                flexShrink: 0, fontSize: 9.5, fontWeight: 700,
-                                bgcolor: enLinea ? 'rgba(47,158,94,.22)' : 'rgba(255,255,255,.08)',
-                                color: enLinea ? '#4ade80' : 'rgba(255,255,255,.5)',
-                              }}
-                            />
-                          </Box>
-                        );
-                      })
-                  }
-                </Box>
+                <FilaVirtualPanel fila={filaBase} enLinea={movil => !!ubicacionesEnVivo[movil]} />
               </CardContent>
             </Card>
 

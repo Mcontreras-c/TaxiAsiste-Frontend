@@ -4,8 +4,10 @@ import type { FilaBase, Movil } from '../types';
 export const getMoviles = () =>
   apiClient.get<Movil[]>('/moviles/').then(r => r.data);
 
+// Las dos filas (la base y la salida del hospital): solo lo vigente, sin el historial completo.
 export const getFilaBase = () =>
-  apiClient.get<FilaBase[]>('/fila-base/').then(r => r.data);
+  apiClient.get<FilaBase[]>('/fila-base/', { params: { vigentes: 1 } })
+    .then(r => r.data.filter(e => e.estado === 'EN_ESPERA' || e.estado === 'LLAMADO'));
 
 export const getMovil = (id: number) =>
   apiClient.get<Movil>(`/moviles/${id}/`).then(r => r.data);

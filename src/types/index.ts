@@ -101,6 +101,8 @@ export interface FilaBase {
   fecha_llamado: string | null;
   fecha_salida: string | null;
   estado: 'EN_ESPERA' | 'LLAMADO' | 'RETIRADO';
+  /** El llamado ya pulso "Voy" (ya esta en la salida del hospital). */
+  confirmado?: boolean;
 }
 
 // ── Pasajeros ─────────────────────────────────────────────────────────────────
