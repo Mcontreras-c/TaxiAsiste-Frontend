@@ -37,7 +37,7 @@ import { useNovedad } from '../hooks/useNovedad';
 import { alternarSeccion, guardarSeccionAbierta, leerSeccionAbierta, type SeccionId } from '../utils/panelSolicitudes';
 import type { Cotizacion } from '../api/mapas';
 import { getReservas, crearReserva, cancelarReserva, liberarReserva, type Reserva } from '../api/reservas';
-import { ATENCION, HORAS_RECOGIDA, aFechaLocal, diasAgenda, minutosPara, reservaInicial } from '../utils/horarios';
+import { HORAS_RECOGIDA, MINUTOS, aFechaLocal, diasAgenda, reservaInicial } from '../utils/horarios';
 import { useAuthStore } from '../store/authStore';
 
 import { formatoHora, formatoFechaHora } from '../utils/formatoFecha';
@@ -1104,19 +1104,15 @@ export default function SolicitudesCentralPage() {
                         }}
                       />
                       <TextField select size="small" label="Hora" sx={{ flex: 1 }} value={reservaHora}
-                        onChange={e => {
-                          setReservaHora(e.target.value);
-                          if (!minutosPara(e.target.value).includes(reservaMin)) setReservaMin('00');
-                        }}>
+                        onChange={e => setReservaHora(e.target.value)}>
                         {HORAS_RECOGIDA.map(h => <MenuItem key={h} value={h}>{h}</MenuItem>)}
                       </TextField>
                       <TextField select size="small" label="Min" sx={{ flex: 1 }} value={reservaMin} onChange={e => setReservaMin(e.target.value)}>
-                        {minutosPara(reservaHora).map(m => <MenuItem key={m} value={m}>{m}</MenuItem>)}
+                        {MINUTOS.map(m => <MenuItem key={m} value={m}>{m}</MenuItem>)}
                       </TextField>
                     </Box>
                     <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.5 }}>
-                      Para hoy o mañana, recogidas de 06:00 a 18:00, con 30 minutos de anticipación.
-                      Se registra de {ATENCION.desde} a {ATENCION.hasta}.
+                      Para hoy o mañana, a cualquier hora, con 30 minutos de anticipación.
                     </Typography>
                   </Box>
                 )}
