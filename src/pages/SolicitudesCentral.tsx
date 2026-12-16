@@ -23,6 +23,8 @@ import type { Solicitud, EstadoSolicitud, Movil, Pasajero, FilaBase } from '../t
 import { colors } from '../theme';
 import { InitialsAvatar } from '../components/InitialsAvatar';
 import ClimaWidget from '../components/ClimaWidget';
+import RelojWidget from '../components/RelojWidget';
+import { glassSx } from '../components/vidrio';
 import FilaVirtualPanel from '../components/FilaVirtualPanel';
 import CotizadorTarifa, { type EstadoCotizacion } from '../components/CotizadorTarifa';
 import RegistroIncumplimientos from '../components/RegistroIncumplimientos';
@@ -58,15 +60,6 @@ const TONES: Record<string, Tone> = {
   blue:   { fg: '#3355a8', bg: '#e8ecf9', grad: 'linear-gradient(135deg,#7d95d8,#3355a8)' },
   violet: { fg: '#7e22ce', bg: '#f3e8fd', grad: 'linear-gradient(135deg,#c084f5,#7e22ce)' },
   orange: { fg: '#c2410c', bg: '#fdece2', grad: 'linear-gradient(135deg,#f5a06b,#c2410c)' },
-};
-
-// Vidrio oscuro flotante sobre el mapa -- usado por HeroStat y los paneles
-// de fila virtual / actividad reciente dentro del panel "centro de comando".
-const glassSx = {
-  bgcolor: 'rgba(15,23,42,.72)',
-  border: '1px solid rgba(255,255,255,.1)',
-  backdropFilter: 'blur(14px)',
-  boxShadow: '0 8px 24px rgba(0,0,0,.35)',
 };
 
 // La barra de titulo y acciones va centrada arriba del mapa y mide ~800 px. Con la ventana ancha
@@ -768,8 +761,19 @@ export default function SolicitudesCentralPage() {
             display: cotizadorAbierto ? 'none' : 'flex', flexDirection: 'column', gap: 1, pointerEvents: 'none',
             [APILADA]: { position: 'static', order: 3, width: 'auto' },
           }}>
-            <Box sx={{ flexShrink: 0, alignSelf: 'flex-start' }}>
+            {/* Moviles en linea y clima en una fila. Se deja crecer mas ancho que la columna (288 px);
+                maxWidth evita que choque con el otro lado: debajo de la barra central llega hasta el reloj de
+                la derecha (420 = columna de la fila 272 + reloj ~91 + holguras); con la pantalla ancha comparte
+                altura con la barra central (~715-760 px, centrada) y llega solo hasta ella. Si no cabe, baja a otra
+                linea. cqw = ancho de la propia pantalla (container query), no el de la ventana. */}
+            <Box sx={{
+              flexShrink: 0, alignSelf: 'flex-start', display: 'flex', flexWrap: 'wrap', gap: 1, width: 'max-content',
+              maxWidth: 'calc(100cqw - 420px)',
+              [`@media (min-width: ${ANCHO_PANTALLA_AMPLIA}px)`]: { maxWidth: 'calc(50cqw - 408px)' },
+              [APILADA]: { width: 'auto', maxWidth: '100%' },
+            }}>
               <HeroStat title="Móviles en línea" value={Object.keys(ubicacionesEnVivo).length} icon={<Car size={17} />} tone={TONES.blue} />
+              <ClimaWidget compacto />
             </Box>
 
             <SeccionFlotante
@@ -816,14 +820,28 @@ export default function SolicitudesCentralPage() {
             </SeccionFlotante>
           </Box>
 
-          {/* Arriba a la derecha: fila virtual + actividad reciente + clima */}
+          {/* Arriba a la derecha: la hora al lado de la fila virtual (el clima va arriba a la izquierda).
+              Con la pantalla ancha pero no tanto, el reloj a la izquierda de la tarjeta chocaria con la barra
+              central (termina en 50cqw + ~357 px): ahi baja a la altura de la tarjeta, debajo de la barra. */}
           <Box sx={{
-            position: 'absolute', top: ARRIBA_ANGOSTO, right: 16, bottom: 16, zIndex: 2, width: 272,
+            position: 'absolute', top: ARRIBA_ANGOSTO, right: 16, bottom: 16, zIndex: 2,
             [`@media (min-width: ${ANCHO_PANTALLA_AMPLIA}px)`]: { top: 16 },
-            display: 'flex', flexDirection: 'column', gap: 1.25, overflowY: 'auto', pr: 0.5,
+            display: 'flex', alignItems: 'flex-start', gap: 1.25,
             pointerEvents: 'none',
-            [APILADA]: { position: 'static', order: 4, width: 'auto', overflowY: 'visible', pr: 0 },
+            [APILADA]: { position: 'static', order: 4, flexDirection: 'column', alignItems: 'stretch' },
           }}>
+            <Box sx={{
+              flexShrink: 0,
+              [`@media (min-width: ${ANCHO_PANTALLA_AMPLIA}px)`]: { '@container (max-width: 1530px)': { mt: `${ARRIBA_ANGOSTO - 16}px` } },
+              [APILADA]: { mt: 0, alignSelf: 'flex-start' },
+            }}>
+              <RelojWidget />
+            </Box>
+
+            <Box sx={{
+              width: 272, maxHeight: '100%', display: 'flex', flexDirection: 'column', gap: 1.25, overflowY: 'auto', pr: 0.5,
+              [APILADA]: { width: 'auto', maxHeight: 'none', overflowY: 'visible', pr: 0 },
+            }}>
             {/* Fila virtual: la salida del hospital y la base (ver FilaVirtualPanel). */}
             <Card sx={{ ...glassSx, borderRadius: 4, flexShrink: 0, pointerEvents: 'auto' }}>
               <CardContent>
@@ -836,8 +854,7 @@ export default function SolicitudesCentralPage() {
                 <FilaVirtualPanel fila={filaBase} enLinea={movil => !!ubicacionesEnVivo[movil]} />
               </CardContent>
             </Card>
-
-            <Box sx={{ pointerEvents: 'auto', flexShrink: 0 }}><ClimaWidget oscuro /></Box>
+            </Box>
           </Box>
         </Box>
 

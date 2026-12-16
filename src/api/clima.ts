@@ -30,7 +30,10 @@ export async function getClimaSantiago(): Promise<ClimaSantiago> {
     },
   });
 
-  const idxActual = (data.hourly.time as string[]).indexOf(data.current.time);
+  // current.time viene cada 15 min ("2026-12-16T01:45") y hourly.time en punto ("...T01:00"): se busca la
+  // hora en punto que contiene la actual. Con indexOf directo solo coincidia a las :00 y no habia proximas horas.
+  const horaActual = `${(data.current.time as string).slice(0, 13)}:00`;
+  const idxActual = (data.hourly.time as string[]).indexOf(horaActual);
   const proximasHoras: HoraClima[] = [];
   if (idxActual >= 0) {
     for (let i = 1; i <= 3 && idxActual + i < data.hourly.time.length; i++) {
